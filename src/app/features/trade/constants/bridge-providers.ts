@@ -411,6 +411,12 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
     image: `${imageBasePath}stealthex.png`,
     name: 'Stealthex'
   },
+  swapkit: {
+    averageTime: 10,
+    color: '#FFFFFF',
+    image: `${imageBasePath}swapkit.svg`,
+    name: 'SwapKit'
+  },
   swapspace: {
     averageTime: 5,
     color: '#FBFF2D',
