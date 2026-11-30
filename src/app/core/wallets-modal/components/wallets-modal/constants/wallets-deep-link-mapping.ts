@@ -1,6 +1,7 @@
 import { RubicWindow } from '@app/shared/utils/rubic-window';
 import { WALLET_NAME } from '../models/wallet-name';
 
+// @TODO_3366 add deep link xverse
 export const WALLETS_DEEP_LINK_MAPPING: Partial<
   Record<WALLET_NAME, (window: RubicWindow) => string>
 > = {
@@ -24,5 +25,6 @@ export const WALLETS_DEEP_LINK_MAPPING: Partial<
   [WALLET_NAME.PHANTOM_SOLANA]: window =>
     `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${
       window.location.href
-    }`
+    }`,
+  [WALLET_NAME.XVERSE]: window => `https://connect.xverse.app/browser?url=${window.location.href}`
 };
