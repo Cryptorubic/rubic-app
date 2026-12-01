@@ -88,10 +88,18 @@ export class TransformUtils {
 
     let trade: CrossChainTrade | null = null;
 
+    const isSwapkitTransfer =
+      tradeType === CROSS_CHAIN_TRADE_TYPE.SWAPKIT &&
+      chainType !== CHAIN_TYPE.EVM &&
+      chainType !== CHAIN_TYPE.SOLANA &&
+      chainType !== CHAIN_TYPE.BITCOIN;
+
     const isTransferTrade =
       crossChainTransferTradeSupportedProviders.includes(
         tradeType as CrossChainTransferTradeType
-      ) || isPrivate;
+      ) ||
+      isPrivate ||
+      isSwapkitTransfer;
 
     const needProvidePubKey =
       BITCOIN_PK_REQUIRED_PROVIDERS.includes(tradeType as BtcTradeTypeRequiringPK) &&
