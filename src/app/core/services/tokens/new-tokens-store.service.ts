@@ -29,6 +29,7 @@ import {
   getTokenKey,
   TokenKey
 } from '@app/features/privacy/providers/privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
+import { filterBlockedTokens, isBlockedToken } from '@shared/utils/is-blocked-token';
 
 @Injectable({
   providedIn: 'root'
@@ -68,6 +69,7 @@ export class NewTokensStoreService {
   ): void {
     try {
       const chainObject = this.tokens[blockchain];
+      tokens = { ...tokens, list: filterBlockedTokens(tokens.list) };
 
       chainObject._pageLoading$.next(true);
       const currentTokens$ = chainObject._tokensObject$;
@@ -105,7 +107,7 @@ export class NewTokensStoreService {
     balanceTokens: BalanceToken[]
   ): void {
     const tokens$ = this.tokens[blockchain]._tokensObject$;
-    balanceTokens.forEach(token => {
+    filterBlockedTokens(balanceTokens).forEach(token => {
       if (tokens$.value[token.address]) {
         tokens$.value[token.address] = { ...tokens$.value?.[token.address], ...token };
       } else {
@@ -117,7 +119,7 @@ export class NewTokensStoreService {
 
   public updateBlockchainTokens(blockchain: BlockchainName, newTokens: ReadonlyArray<Token>): void {
     const tokens$ = this.tokens[blockchain]._tokensObject$;
-    newTokens.forEach(token => {
+    filterBlockedTokens(newTokens).forEach(token => {
       if (tokens$.value[token.address]) {
         tokens$.value[token.address] = { ...tokens$.value?.[token.address], ...token };
       } else {
@@ -241,9 +243,11 @@ export class NewTokensStoreService {
     this.apiService
       .fetchQueryTokens({ query, blockchain })
       .pipe(
+        map(tokens => filterBlockedTokens(tokens)),
         switchMap(tokens =>
           tokens?.length ? of(tokens) : this.fetchCustomToken(query, blockchain)
         ),
+        map(tokens => filterBlockedTokens(tokens)),
         tap(tokens => {
           const refs = tokens.map(token => ({
             blockchain: token.blockchain,
@@ -276,6 +280,9 @@ export class NewTokensStoreService {
   ): Promise<Token[] | null> {
     try {
       if (query && blockchain) {
+        if (isBlockedToken({ blockchain, address: query })) {
+          return [];
+        }
         const address = blockchain === BLOCKCHAIN_NAME.SOLANA ? query : query.toLowerCase();
         const token = await this.sdkService.tokenService.createToken({
           blockchain: blockchain,

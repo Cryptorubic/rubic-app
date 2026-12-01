@@ -7,6 +7,7 @@ import { compareAddresses } from '@shared/utils/utils';
 import { BlockchainName } from '@cryptorubic/core';
 import { shareReplayConfig } from '@app/shared/constants/common/share-replay-config';
 import { getTokenKey } from '@app/features/privacy/providers/privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
+import { filterBlockedTokens } from '@shared/utils/is-blocked-token';
 
 export abstract class CommonUtilityStore {
   protected readonly useLocalSearch: boolean = true;
@@ -71,7 +72,7 @@ export abstract class CommonUtilityStore {
 
   public addMissedUtilityTokens(tokens: (RatedToken | Token)[]): void {
     const chainObject = {} as Partial<Record<BlockchainName, (RatedToken | Token)[]>>;
-    tokens.forEach(token => {
+    filterBlockedTokens(tokens).forEach(token => {
       if (token.blockchain in chainObject === false) {
         Object.assign(chainObject, { [token.blockchain]: [] });
       }
