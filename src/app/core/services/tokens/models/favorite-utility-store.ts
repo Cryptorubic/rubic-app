@@ -18,6 +18,7 @@ import { BalanceToken } from '@shared/models/tokens/balance-token';
 import { compareAddresses } from '@cryptorubic/core';
 import { shareReplayConfig } from '@app/shared/constants/common/share-replay-config';
 import { getTokenKey } from '@app/features/privacy/providers/privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
+import { filterBlockedTokens, isBlockedToken } from '@shared/utils/is-blocked-token';
 
 export class FavoriteUtilityStore extends BasicUtilityStore {
   public override readonly tokens$ = this.refs$.pipe(
@@ -65,6 +66,7 @@ export class FavoriteUtilityStore extends BasicUtilityStore {
           }
         }),
         switchMap(user => (user?.address ? this.apiService.fetchFavoriteTokens() : of([]))),
+        map(tokens => filterBlockedTokens(tokens)),
         tap(tokens => {
           this.addMissedUtilityTokens(tokens);
           const favoriteTokens: TokenRef[] = tokens.map(token => ({
@@ -83,6 +85,9 @@ export class FavoriteUtilityStore extends BasicUtilityStore {
    * @param favoriteToken Favorite token to add.
    */
   public addFavoriteToken(favoriteToken: BalanceToken): Observable<unknown> {
+    if (isBlockedToken(favoriteToken)) {
+      return of(null);
+    }
     this._pageLoading$.next(true);
     return this.apiService.addFavoriteToken(favoriteToken).pipe(
       tap(() => {

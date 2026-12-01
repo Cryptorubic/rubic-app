@@ -17,6 +17,7 @@ import { TokensFacadeService } from '@core/services/tokens/tokens-facade.service
 import { AssetListType } from '@features/trade/models/asset';
 import { FormsTogglerService } from '@features/trade/services/forms-toggler/forms-toggler.service';
 import { MAIN_FORM_TYPE } from '@features/trade/services/forms-toggler/models';
+import { isBlockedToken } from '@shared/utils/is-blocked-token';
 
 @Injectable()
 export class SwapFormQueryService {
@@ -169,7 +170,7 @@ export class SwapFormQueryService {
     chain: BlockchainName,
     syncOnly: boolean
   ): Observable<BalanceToken | null> {
-    if (!token) {
+    if (!token || isBlockedToken({ address: token, blockchain: chain })) {
       return of(null);
     }
 
@@ -188,6 +189,7 @@ export class SwapFormQueryService {
       catchError(() => {
         return this.searchTokenBySymbol(tokens, token, chain, syncOnly);
       }),
+      map(foundToken => (isBlockedToken(foundToken) ? null : foundToken)),
       switchMap(foundToken =>
         forkJoin([
           of(foundToken),
