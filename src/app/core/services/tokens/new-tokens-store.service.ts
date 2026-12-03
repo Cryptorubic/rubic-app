@@ -6,9 +6,16 @@ import {
   TokensState
 } from '@core/services/tokens/models/new-token-types';
 import { BLOCKCHAIN_NAME, BlockchainName, BlockchainsInfo } from '@cryptorubic/core';
-import { BehaviorSubject, combineLatest, combineLatestWith, firstValueFrom, of } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  combineLatestWith,
+  firstValueFrom,
+  Observable,
+  of
+} from 'rxjs';
 import { BalanceToken } from '@shared/models/tokens/balance-token';
-import { catchError, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import BigNumber from 'bignumber.js';
 import { NewTokensApiService } from '@core/services/tokens/new-tokens-api.service';
 import { BlockchainToken } from '@shared/models/tokens/blockchain-token';
@@ -17,6 +24,12 @@ import { blockchainImageKey } from '@features/trade/components/assets-selector/s
 import { EvmAdapter } from '@cryptorubic/web3';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { SdkLegacyService } from '@core/services/sdk/sdk-legacy/sdk-legacy.service';
+import { shareReplayConfig } from '@app/shared/constants/common/share-replay-config';
+import {
+  getTokenKey,
+  TokenKey
+} from '@app/features/privacy/providers/privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
+import { filterBlockedTokens, isBlockedToken } from '@shared/utils/is-blocked-token';
 
 @Injectable({
   providedIn: 'root'
@@ -28,7 +41,20 @@ export class NewTokensStoreService {
     map(([...allArrays]) => {
       const allTokens = allArrays.flat();
       return allTokens;
-    })
+    }),
+    shareReplay(shareReplayConfig)
+  );
+
+  public readonly allTokensMap$: Observable<Map<TokenKey, BalanceToken>> = this.allTokens$.pipe(
+    map(allTokens => {
+      const tokensMap = new Map<TokenKey, BalanceToken>();
+      allTokens.forEach(token => {
+        const key = getTokenKey(token);
+        if (!tokensMap.has(key)) tokensMap.set(key, token);
+      });
+      return tokensMap;
+    }),
+    shareReplay(shareReplayConfig)
   );
 
   constructor(
@@ -43,6 +69,7 @@ export class NewTokensStoreService {
   ): void {
     try {
       const chainObject = this.tokens[blockchain];
+      tokens = { ...tokens, list: filterBlockedTokens(tokens.list) };
 
       chainObject._pageLoading$.next(true);
       const currentTokens$ = chainObject._tokensObject$;
@@ -80,7 +107,7 @@ export class NewTokensStoreService {
     balanceTokens: BalanceToken[]
   ): void {
     const tokens$ = this.tokens[blockchain]._tokensObject$;
-    balanceTokens.forEach(token => {
+    filterBlockedTokens(balanceTokens).forEach(token => {
       if (tokens$.value[token.address]) {
         tokens$.value[token.address] = { ...tokens$.value?.[token.address], ...token };
       } else {
@@ -92,7 +119,7 @@ export class NewTokensStoreService {
 
   public updateBlockchainTokens(blockchain: BlockchainName, newTokens: ReadonlyArray<Token>): void {
     const tokens$ = this.tokens[blockchain]._tokensObject$;
-    newTokens.forEach(token => {
+    filterBlockedTokens(newTokens).forEach(token => {
       if (tokens$.value[token.address]) {
         tokens$.value[token.address] = { ...tokens$.value?.[token.address], ...token };
       } else {
@@ -216,9 +243,11 @@ export class NewTokensStoreService {
     this.apiService
       .fetchQueryTokens({ query, blockchain })
       .pipe(
+        map(tokens => filterBlockedTokens(tokens)),
         switchMap(tokens =>
           tokens?.length ? of(tokens) : this.fetchCustomToken(query, blockchain)
         ),
+        map(tokens => filterBlockedTokens(tokens)),
         tap(tokens => {
           const refs = tokens.map(token => ({
             blockchain: token.blockchain,
@@ -251,6 +280,9 @@ export class NewTokensStoreService {
   ): Promise<Token[] | null> {
     try {
       if (query && blockchain) {
+        if (isBlockedToken({ blockchain, address: query })) {
+          return [];
+        }
         const address = blockchain === BLOCKCHAIN_NAME.SOLANA ? query : query.toLowerCase();
         const token = await this.sdkService.tokenService.createToken({
           blockchain: blockchain,

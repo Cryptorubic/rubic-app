@@ -8,10 +8,16 @@ import { getWallets } from '@wallet-standard/app';
   providedIn: 'root'
 })
 export class BrowserService {
-  private readonly mobileBreakpoint = 500;
+  private readonly mobileBreakpoint = 768;
 
   public get currentBrowser(): BROWSER {
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(this.window.navigator.userAgent);
+    /**
+     * UPDATE THIS CHECK WHEN IMPLEMENT DEEP LINKING FOR NEW WALLET.
+     * If you don't update - it will try to use connection deep link at wallet web view
+     * instead of wallet connection request.
+     */
+    const isMobileBrowser = !this.window.ethereum && !this.window.BitcoinProvider;
+    const isMobileApp = /Android|iPhone|iPad|iPod/i.test(this.window.navigator.userAgent);
     const isMetaMask = getWallets()
       .get()
       .find(wallet => wallet.name?.toLowerCase() === 'metamask');
@@ -19,13 +25,14 @@ export class BrowserService {
     switch (true) {
       case this.window.innerWidth >= this.mobileBreakpoint:
         return BROWSER.DESKTOP;
-      case !this.window.ethereum:
+      case isMobileBrowser:
         return BROWSER.MOBILE;
-      case isMetaMask && isMobile:
-        return BROWSER.METAMASK;
       case this.window.ethereum?.isWalletLink || this.window.ethereum?.isCoinbaseWallet:
         return BROWSER.COINBASE;
       default:
+        if (isMetaMask && isMobileApp) {
+          return BROWSER.METAMASK;
+        }
         return BROWSER.DESKTOP;
     }
   }

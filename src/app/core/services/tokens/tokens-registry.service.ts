@@ -16,6 +16,7 @@ import {
 import { TokensBalanceService } from '@core/services/tokens/tokens-balance.service';
 import { Web3Pure } from '@cryptorubic/web3';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
+import { filterBlockedTokens, isBlockedToken } from '@shared/utils/is-blocked-token';
 
 @Injectable({
   providedIn: 'root'
@@ -43,6 +44,9 @@ export class TokensRegistryService {
   );
 
   public findTokenSync(token: MinimalToken, _searchBackend = false): BalanceToken | null {
+    if (isBlockedToken(token)) {
+      return null;
+    }
     const foundToken =
       this.tokensStore.tokens[token.blockchain]._tokensObject$.value[token.address];
     if (foundToken) {
@@ -68,10 +72,16 @@ export class TokensRegistryService {
    * @param token Tokens to add.
    */
   public addToken(token: BalanceToken): void {
+    if (isBlockedToken(token)) {
+      return;
+    }
     this.tokensStore.updateBlockchainTokens(token.blockchain, [token]);
   }
 
   public addTokenByAddress(address: string, blockchain: BlockchainName): Observable<BalanceToken> {
+    if (isBlockedToken({ address, blockchain })) {
+      return of(null);
+    }
     const blockchainAdapter = this.sdkLegacyService.adaptersFactoryService.getAdapter(
       blockchain as EvmBlockchainName
     );
@@ -101,6 +111,9 @@ export class TokensRegistryService {
   }
 
   public async findToken(token: MinimalToken, searchBackend = false): Promise<BalanceToken | null> {
+    if (isBlockedToken(token)) {
+      return null;
+    }
     const storedToken = this.findTokenSync(token);
     if (storedToken) {
       return storedToken;
@@ -128,7 +141,7 @@ export class TokensRegistryService {
   public fetchQueryTokens(params: QueryTokenParams): Observable<Token[]> {
     return this.apiService.fetchQueryTokens(params).pipe(
       map(backendTokens => {
-        return backendTokens.filter(
+        return filterBlockedTokens(backendTokens).filter(
           token =>
             !(
               token.name.toLowerCase().includes('tether') &&
