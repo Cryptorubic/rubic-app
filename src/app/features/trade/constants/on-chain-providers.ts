@@ -378,6 +378,11 @@ const onChainTradeProviders: Record<OnChainTradeType, ProviderInfo> = {
   },
 
   //LLLLLLLLLLLLLLLLLLLLLLL
+  [ON_CHAIN_TRADE_TYPE.LAYERSWAP]: {
+    name: 'Layerswap',
+    image: `${commonImageBasePath}layerswap.svg`,
+    color: '#E42575'
+  },
   [ON_CHAIN_TRADE_TYPE.LIFI]: {
     color: '#bf38ee',
     image: 'assets/images/icons/providers/bridge/lifi.svg',
