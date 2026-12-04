@@ -427,7 +427,13 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
   swapkit_bridge: {
     averageTime: 10,
     color: '#FFFFFF',
-    image: `${imageBasePath}swapkit.svg`,
+    image: `${commonImageBasePath}swapkit.svg`,
+    name: 'SwapKit'
+  },
+  swapkit_deposit: {
+    averageTime: 10,
+    color: '#FFFFFF',
+    image: `${commonImageBasePath}swapkit.svg`,
     name: 'SwapKit'
   },
   swapspace: {

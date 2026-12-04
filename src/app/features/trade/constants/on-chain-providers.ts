@@ -695,7 +695,7 @@ const onChainTradeProviders: Record<OnChainTradeType, ProviderInfo> = {
   },
   [ON_CHAIN_TRADE_TYPE.SWAPKIT]: {
     name: 'SwapKit',
-    image: `${imageBasePath}swapkit.svg`,
+    image: `${commonImageBasePath}swapkit.svg`,
     color: '#FFFFFF'
   },
   [ON_CHAIN_TRADE_TYPE.SYMBIOSIS_SWAP]: {
