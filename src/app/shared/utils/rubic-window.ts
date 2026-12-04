@@ -3,6 +3,7 @@ import { WalletLinkProvider } from 'walletlink';
 import { PhantomWallet } from '@core/services/wallets/wallets-adapters/solana/models/solana-wallet-types';
 import { RubicAny } from '@shared/models/utility-types/rubic-any';
 import { Turnstile } from '@core/services/turnstile/turnstile.models';
+import { BitcoinProvider } from 'sats-connect';
 
 // Included with Angular CLI.
 
@@ -22,4 +23,5 @@ export interface RubicWindow extends Window {
   };
   phantom?: { ethereum?: WalletLinkProvider; solana: PhantomWallet };
   ethereum?: WalletLinkProvider & { providers?: RubicAny[] };
+  BitcoinProvider?: BitcoinProvider;
 }

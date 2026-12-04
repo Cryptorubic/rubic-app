@@ -52,6 +52,7 @@ import { compareAddresses, compareObjects } from '@app/shared/utils/utils';
 import CrossChainSwapUnavailableWarning from '@core/errors/models/cross-chain/cross-chain-swap-unavailable-warning';
 import { WrappedSdkTrade } from '@features/trade/models/wrapped-sdk-trade';
 import { onChainBlacklistProviders } from '@features/trade/services/on-chain/constants/on-chain-blacklist';
+import { isBlockedToken } from '@shared/utils/is-blocked-token';
 import BigNumber from 'bignumber.js';
 import {
   BLOCKCHAIN_NAME,
@@ -178,7 +179,10 @@ export class SwapsControllerService {
       .pipe(
         debounceTime(220),
         map(calculateData => {
-          if (calculateData.stop || !this.swapFormService.isFilled) {
+          const { fromToken: formFromToken, toToken: formToToken } =
+            this.swapFormService.inputValue;
+          const hasBlockedToken = isBlockedToken(formFromToken) || isBlockedToken(formToToken);
+          if (calculateData.stop || !this.swapFormService.isFilled || hasBlockedToken) {
             SENTRY_CF_STATUS.hadFilledForm = this.swapFormService.isFilled && !calculateData.stop;
             this.refreshService.setStopped();
             return { ...calculateData, stop: true };
