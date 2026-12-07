@@ -12,6 +12,7 @@ import {
   UnnecessaryApproveError
 } from '@cryptorubic/web3';
 import { MarkRequired } from '../../../models/utility-types';
+import { CROSS_CHAIN_TRADE_TYPE } from '../../../models/cross-chain-trade-type';
 
 export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactionConfig> {
   public abstract override readonly from: PriceTokenAmount<TronBlockchainName>;
@@ -97,6 +98,7 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
 
     const fromAddress = this.walletAddress;
     const transactionConfig = await this.encode({ ...options, fromAddress });
+    const useEstimatedEnergy = this.type === CROSS_CHAIN_TRADE_TYPE.RANGO;
 
     try {
       await this.chainAdapter.signer[method]({
@@ -112,7 +114,8 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
         },
         contractAddress: transactionConfig.to,
         methodSignature: transactionConfig.signature,
-        parameters: transactionConfig.arguments
+        parameters: transactionConfig.arguments,
+        useEstimatedEnergy
       });
 
       return transactionHash!;

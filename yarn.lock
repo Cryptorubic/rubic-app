@@ -2289,18 +2289,18 @@
     bn.js "^5.1.2"
     buffer-layout "^1.2.0"
 
-"@cryptorubic/core@1.11.3":
-  version "1.11.3"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.11.3.tgz#cd22bb38a4860200786acddbb74cfd2cfcfefde8"
-  integrity sha512-Q+FOCgfuSS29kmpNvTm7dcB54s7qVYgmamoUpSeY/sylziczT99B5n5ZUvF0BNLKPSWqUWS5Tr6ts/J/aOeAYQ==
+"@cryptorubic/core@1.12.0-tron-btc.0":
+  version "1.12.0-tron-btc.0"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.12.0-tron-btc.0.tgz#7c739112829d91453857fd4b768c330add088b35"
+  integrity sha512-u5pPDlnAUPVw6UFh0snU5xVhHhzPYaBGlqakLghaAbhmNKkRJAZ32Ya9y90YO7cRrVMwsl4taSAbqJJL9ujtEQ==
   dependencies:
     bignumber.js "9.1.2"
     tslib "*"
 
-"@cryptorubic/web3@1.11.3":
-  version "1.11.3"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.11.3.tgz#72c383005e3ebeae2d6276660f2cefced4efa0f2"
-  integrity sha512-LZ+6e6e33KNnYmJHxAoL6jPT+7WsYH8tbQsMSgCXIzFOL3+QeKBF78qx5fqsACHOVh2QgHtoLT1lkaZwJmQHoA==
+"@cryptorubic/web3@1.12.0-tron-btc.0":
+  version "1.12.0-tron-btc.0"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.12.0-tron-btc.0.tgz#6106dca0d69e7b2f4bea2db34baf6ed57771458d"
+  integrity sha512-Pwo/9kq2w/yjrMOd/TsHNlJuz6Yf71TVlfkjo6zlCDg40d7wyX+P0K0zItHvUicLc3IoCHyEs8WmbG+6KhoO4A==
   dependencies:
     "@ethersproject/bignumber" "^5.8.0"
     "@mysten/sui" "^1.24.0"

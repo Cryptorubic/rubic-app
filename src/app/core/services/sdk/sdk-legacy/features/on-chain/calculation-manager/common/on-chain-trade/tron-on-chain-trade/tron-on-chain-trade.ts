@@ -1,4 +1,5 @@
 import {
+  ON_CHAIN_TRADE_TYPE,
   PriceTokenAmount,
   QuoteRequestInterface,
   QuoteResponseInterface,
@@ -98,6 +99,7 @@ export abstract class TronOnChainTrade extends OnChainTrade {
       fromAddress
     });
     const method = options?.testMode ? 'sendTransaction' : 'trySendTransaction';
+    const useEstimatedEnergy = this.type === ON_CHAIN_TRADE_TYPE.RANGO;
 
     try {
       await this.chainAdapter.signer[method]({
@@ -113,7 +115,8 @@ export abstract class TronOnChainTrade extends OnChainTrade {
         },
         contractAddress: transactionData.to,
         methodSignature: transactionData.signature,
-        parameters: transactionData.arguments
+        parameters: transactionData.arguments,
+        useEstimatedEnergy
       });
 
       return transactionHash!;
