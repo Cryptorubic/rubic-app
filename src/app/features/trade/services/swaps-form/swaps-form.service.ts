@@ -19,6 +19,7 @@ import { observableToBehaviorSubject } from '@shared/utils/observableToBehaviorS
 import { compareAssets } from '@features/trade/utils/compare-assets';
 import { DOCUMENT } from '@angular/common';
 import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
+import { isBlockedToken } from '@shared/utils/is-blocked-token';
 
 @Injectable({
   providedIn: 'root'
@@ -149,8 +150,14 @@ export class SwapsFormService {
     this.form.get('input').valueChanges.subscribe(inputValue => {
       const currInputValue = {
         ...inputValue,
-        fromToken: inputValue?.fromToken?.address ? inputValue.fromToken : null,
-        toToken: inputValue?.toToken?.address ? inputValue.toToken : null
+        fromToken:
+          inputValue?.fromToken?.address && !isBlockedToken(inputValue.fromToken)
+            ? inputValue.fromToken
+            : null,
+        toToken:
+          inputValue?.toToken?.address && !isBlockedToken(inputValue.toToken)
+            ? inputValue.toToken
+            : null
       };
       this._inputValue$.next(currInputValue);
 
