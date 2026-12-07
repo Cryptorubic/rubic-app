@@ -2289,18 +2289,18 @@
     bn.js "^5.1.2"
     buffer-layout "^1.2.0"
 
-"@cryptorubic/core@1.11.5":
-  version "1.11.5"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.11.5.tgz#4cdd3e3b431193e24f5bd5f79e2867c2e3641f4f"
-  integrity sha512-6GSo/E0kpG10pupH9DIJT1QUPY3yJ3dpM+6/6Eycxadjdd/Hqurzuo0AOoFoAvXGttvw4KLQWv+gMmhfRRyFSw==
+"@cryptorubic/core@1.11.4-alpha.kyc.0":
+  version "1.11.4-alpha.kyc.0"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.11.4-alpha.kyc.0.tgz#833c2c6ee9ee6d28ceae348779b50935d7b7b2e2"
+  integrity sha512-me+srDslmGm4KwMaPbENNc0CO0C4Nsf+VKqnOt66dmomQAjDOXZxkf/ANZvNqJgM+ACFtGM6J9WVCH4kQvxnFQ==
   dependencies:
     bignumber.js "9.1.2"
     tslib "*"
 
-"@cryptorubic/web3@1.11.5":
-  version "1.11.5"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.11.5.tgz#51a949ebc31bd5e60aae3b00ebcaf5684f38b543"
-  integrity sha512-b6tCY60pgCYi6uIPfBkT1ECXm2trwn8uUFLcbIc0tNsQcQD9acOLYxUhwXZXTkKZigXAVK96xAFn134VT638kg==
+"@cryptorubic/web3@1.11.4-alpha.kyc.0":
+  version "1.11.4-alpha.kyc.0"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.11.4-alpha.kyc.0.tgz#6a7d69dbed320a9d211628a759a9c469d332db9e"
+  integrity sha512-7FwOC9hAB2ikk++lHEZ93bHWo7VbMdABf2FkwoI+LDijE6kupb4GxvDXPWBYY/x+a0LmbeKot7Cy3m4SLhBYLw==
   dependencies:
     "@ethersproject/bignumber" "^5.8.0"
     "@mysten/sui" "^1.24.0"
