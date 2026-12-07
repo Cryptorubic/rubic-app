@@ -20,7 +20,7 @@
 
   @include b($mobile-md) {
     height: 72vh;
-    padding: var(--tui-padding-l);
+    padding: var(--tui-padding-l) var(--tui-padding-l) 0;
     background: none;
     border-radius: 0;
   }
