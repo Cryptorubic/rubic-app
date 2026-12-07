@@ -106,6 +106,8 @@ export class ModalService {
       {
         title: '',
         size: 'l',
+        scrollableContent: true,
+        fullHeightContent: true,
         data: { formType }
       },
       injector

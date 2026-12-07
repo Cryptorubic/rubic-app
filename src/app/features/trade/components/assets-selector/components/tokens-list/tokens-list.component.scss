@@ -160,6 +160,19 @@ tui-loader {
   height: 430px;
 }
 
+:host-context(.full-height-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+
+  .tokens-container {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 240px;
+  }
+}
+
 @include b($mobile-md) {
   app-tokens-list-filters {
     display: flex;
