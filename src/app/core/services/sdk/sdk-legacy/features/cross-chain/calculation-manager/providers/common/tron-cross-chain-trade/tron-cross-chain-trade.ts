@@ -26,7 +26,7 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
   public override async needApprove(): Promise<boolean> {
     this.checkWalletConnected();
 
-    if (this.from.isNative) {
+    if (this.from.isNative || !this.contractSpender) {
       return false;
     }
 
