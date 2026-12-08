@@ -698,11 +698,6 @@ const onChainTradeProviders: Record<OnChainTradeType, ProviderInfo> = {
     image: `${imageBasePath}sushiswap.svg`,
     color: '#E05DAA'
   },
-  [ON_CHAIN_TRADE_TYPE.SWAPKIT]: {
-    name: 'SwapKit',
-    image: `${commonImageBasePath}swapkit.svg`,
-    color: '#FFFFFF'
-  },
   [ON_CHAIN_TRADE_TYPE.SYMBIOSIS_SWAP]: {
     name: 'Symbiosis Dex',
     image: 'assets/images/icons/providers/bridge/symbiosis.png',
