@@ -114,6 +114,11 @@ const onChainTradeProviders: Record<OnChainTradeType, ProviderInfo> = {
     image: `${imageBasePath}biswap.svg`,
     color: '#EE3652'
   },
+  [ON_CHAIN_TRADE_TYPE.BITGET]: {
+    name: 'Bitget',
+    image: `${commonImageBasePath}bitget.svg`,
+    color: '#00F0FF'
+  },
   [ON_CHAIN_TRADE_TYPE.BRIDGERS]: {
     name: 'Bridgers',
     image: `${imageBasePath}../bridge/bridgers.png`,
