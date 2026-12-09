@@ -172,7 +172,7 @@ export abstract class CrossChainTrade<T = unknown> {
     protected readonly rubicApiService: RubicApiService
   ) {
     this.useProxy = apiResponse.useRubicContract;
-    this.contractSpender = apiResponse.transaction.approvalAddress!;
+    this.contractSpender = apiResponse.transaction.approvalAddress || '';
     this._rubicId = apiResponse.id;
     this.warnings = apiResponse.warnings;
   }
