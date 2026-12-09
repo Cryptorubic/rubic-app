@@ -63,6 +63,10 @@ import { WsErrorResponseInterface } from '../features/ws-api/models/ws-error-res
 import { ENVIRONMENT } from 'src/environments/environment';
 import { PlatformConfigurationService } from '@core/services/backend/platform-configuration/platform-configuration.service';
 import { WA_NAVIGATOR, WA_WINDOW } from '@ng-web-apis/common';
+import {
+  OmnistonOrderExpiredError,
+  isOmnistonOrderExpiredError
+} from '@core/errors/models/common/omniston-order-expired.error';
 
 @Injectable({
   providedIn: 'root'
@@ -534,13 +538,17 @@ export class RubicApiService {
 
   private getOmnistonOrderError(err: RubicAny): RubicError<ERROR_TYPE> {
     const body = err?.error;
-    const reason: string = body?.error?.reason ?? body?.error?.message ?? body?.message ?? '';
+    const code: number | undefined = body?.code ?? body?.error?.code;
+    const reason: string =
+      body?.reason ?? body?.error?.reason ?? body?.error?.message ?? body?.message ?? '';
 
-    if (reason.includes('Order has expired') || reason.includes('is not found')) {
-      return new RubicError('The order has expired. Please request a new quote.');
+    if (isOmnistonOrderExpiredError(err)) {
+      return new OmnistonOrderExpiredError();
     }
-    if (reason.includes('Order signature does not match')) {
-      return new RubicError('Your wallet is not supported by this provider.');
+    if (code === 3014 || reason.includes('signature')) {
+      return reason.includes('does not match')
+        ? new RubicError('Your wallet is not supported by this provider.')
+        : new RubicError('Invalid order signature. Please try again.');
     }
 
     console.error('Failed to register Omniston order', err);

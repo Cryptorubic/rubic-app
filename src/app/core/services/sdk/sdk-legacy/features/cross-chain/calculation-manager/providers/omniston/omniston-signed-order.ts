@@ -1,4 +1,5 @@
 import { RubicError } from '@app/core/errors/models/rubic-error';
+import { OmnistonOrderExpiredError } from '@core/errors/models/common/omniston-order-expired.error';
 import { RubicApiService } from '@app/core/services/sdk/sdk-legacy/rubic-api/rubic-api.service';
 import { RubicAny } from '@app/shared/models/utility-types/rubic-any';
 import { UserRejectError } from '@cryptorubic/web3';
@@ -54,6 +55,11 @@ export class OmnistonSignedOrder {
         this.signature
       );
       return exchangeId;
+    } catch (err) {
+      if (err instanceof OmnistonOrderExpiredError) {
+        this.signature = null;
+      }
+      throw err;
     } finally {
       this.isInProgress = false;
     }
