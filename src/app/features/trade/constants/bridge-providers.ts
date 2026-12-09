@@ -275,7 +275,7 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
     averageTime: 5,
     color: 'white',
     image: `${imageBasePath}omniston.svg`,
-    name: 'Omniston'
+    name: 'STON.fi'
   },
   openocean: {
     averageTime: 5,
