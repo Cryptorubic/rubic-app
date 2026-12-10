@@ -45,6 +45,8 @@ import { CrossChainTxStatusConfig } from '../features/ws-api/models/cross-chain-
 import { io, Socket } from 'socket.io-client';
 import { SdkLegacyService } from '../sdk-legacy.service';
 import { DeflationTokenLowSlippageError } from '@app/core/errors/models/common/deflation-token-low-slippage.error';
+import { RubicError } from '@app/core/errors/models/rubic-error';
+import { ERROR_TYPE } from '@app/core/errors/models/error-type';
 import { RubicAny } from '@app/shared/models/utility-types/rubic-any';
 import { TurnstileService } from '@core/services/turnstile/turnstile.service';
 import {
@@ -61,6 +63,10 @@ import { WsErrorResponseInterface } from '../features/ws-api/models/ws-error-res
 import { ENVIRONMENT } from 'src/environments/environment';
 import { PlatformConfigurationService } from '@core/services/backend/platform-configuration/platform-configuration.service';
 import { WA_NAVIGATOR, WA_WINDOW } from '@ng-web-apis/common';
+import {
+  OmnistonOrderExpiredError,
+  isOmnistonOrderExpiredError
+} from '@core/errors/models/common/omniston-order-expired.error';
 
 @Injectable({
   providedIn: 'root'
@@ -507,6 +513,46 @@ export class RubicApiService {
         }
       )
     );
+  }
+
+  /**
+   * Starts Omniston swap with order signed by user. Repeated call after success is safe.
+   * @param id Id of rubic-api trade, the same as in /routes/swap
+   * @param signature Hex signature of transaction.typedData
+   */
+  public async registerOmnistonOrder(
+    id: string,
+    signature: string
+  ): Promise<{ id: string; exchangeId: string }> {
+    try {
+      return await firstValueFrom(
+        this.sdkLegacyService.httpClient.post<{ id: string; exchangeId: string }>(
+          `${this.apiUrl}/api/routes/omniston/registerOrder`,
+          { id, signature }
+        )
+      );
+    } catch (err: RubicAny) {
+      throw this.getOmnistonOrderError(err);
+    }
+  }
+
+  private getOmnistonOrderError(err: RubicAny): RubicError<ERROR_TYPE> {
+    const body = err?.error;
+    const code: number | undefined = body?.code ?? body?.error?.code;
+    const reason: string =
+      body?.reason ?? body?.error?.reason ?? body?.error?.message ?? body?.message ?? '';
+
+    if (isOmnistonOrderExpiredError(err)) {
+      return new OmnistonOrderExpiredError();
+    }
+    if (code === 3014 || reason.includes('signature')) {
+      return reason.includes('does not match')
+        ? new RubicError('Your wallet is not supported by this provider.')
+        : new RubicError('Invalid order signature. Please try again.');
+    }
+
+    console.error('Failed to register Omniston order', err);
+    return new RubicError('Failed to start the swap. Please try again.');
   }
 
   public claimOrRedeemCoins(
