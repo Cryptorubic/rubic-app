@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom, interval, Subscription } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, Subscription, timer } from 'rxjs';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
-import { find, map, startWith, switchMap, takeWhile, tap } from 'rxjs/operators';
+import { exhaustMap, find, map, takeWhile, tap } from 'rxjs/operators';
 import { StoreService } from '@core/services/store/store.service';
 import { PreviewSwapService } from '../preview-swap/preview-swap.service';
 import { DepositTrade, DepositTradeType } from '../../models/deposit-trade';
@@ -22,6 +22,8 @@ import { TradeStatusService } from '@app/core/services/sdk/sdk-legacy/trade-stat
 import { isClearswap } from '@app/core/services/sdk/sdk-legacy/features/common/utils/is-clearswap';
 import BigNumber from 'bignumber.js';
 import { Token } from '@cryptorubic/core';
+
+const DEPOSIT_STATUS_POLLING_INTERVAL_MS = 3_000;
 
 @Injectable()
 export class DepositService {
@@ -106,10 +108,9 @@ export class DepositService {
   }
 
   public setupUpdate(): void {
-    const sub = interval(5_000)
+    const sub = timer(0, DEPOSIT_STATUS_POLLING_INTERVAL_MS)
       .pipe(
-        startWith(-1),
-        switchMap(() => this.getSwapStatus(this._depositTrade$.value?.rubicId)),
+        exhaustMap(() => this.getSwapStatus(this._depositTrade$.value?.rubicId)),
         tap(status => this._status$.next(status)),
         tap(status => {
           if (status.status !== CROSS_CHAIN_DEPOSIT_STATUS.WAITING) {
