@@ -64,7 +64,6 @@ import {
   OnChainTradeType
 } from '@cryptorubic/core';
 import { CrossChainTrade } from '@app/core/services/sdk/sdk-legacy/features/cross-chain/calculation-manager/providers/common/cross-chain-trade';
-import { OnChainTrade } from '@app/core/services/sdk/sdk-legacy/features/on-chain/calculation-manager/common/on-chain-trade/on-chain-trade';
 import { isAsyncOnChainTradeType } from '@features/trade/constants/async-on-chain-trade-types';
 import { SimulationFailedError } from '@app/core/errors/models/common/simulation-failed.error';
 import { ModalService } from '@app/core/modals/services/modal.service';
@@ -352,11 +351,13 @@ export class PreviewSwapService {
         startWith(-1),
         switchMap(() => this.selectedTradeState$.pipe(first())),
         switchMap(tradeState => {
+          const trade = tradeState.trade as CrossChainTrade;
+
           return from(
             this.sdkService.crossChainStatusManager.getCrossChainStatusExtended(
-              (tradeState.trade as CrossChainTrade | OnChainTrade).rubicId,
-              srcHash,
-              tradeState.trade.from.blockchain
+              trade.rubicId,
+              trade.usesSignedOrder ? undefined : srcHash,
+              trade.from.blockchain
             )
           ).pipe(
             timeout(29_000),

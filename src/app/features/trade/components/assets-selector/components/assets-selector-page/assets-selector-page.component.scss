@@ -98,6 +98,40 @@ app-search-blockchains-bar {
   }
 }
 
+:host-context(.full-height-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+
+  .assets-selector {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > .assets-selector__row {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+
+  .token-list-container {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    &__list {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      height: auto;
+      min-height: 0;
+    }
+  }
+}
+
 .back-button__text {
   display: block;
   margin-right: auto;

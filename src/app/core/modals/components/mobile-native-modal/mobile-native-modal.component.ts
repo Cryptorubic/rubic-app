@@ -184,6 +184,9 @@ export class MobileNativeModalComponent implements OnInit, OnDestroy {
     if (this.context.scrollableContent) {
       this.el.nativeElement.classList.add('scrollable-content');
     }
+    if (this.context.fullHeightContent) {
+      this.el.nativeElement.classList.add('full-height-content');
+    }
   }
 
   private collapse(): void {

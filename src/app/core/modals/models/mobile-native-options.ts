@@ -8,6 +8,7 @@ export interface IMobileNativeOptions {
   data?: object;
   fitContent?: boolean;
   scrollableContent?: boolean;
+  fullHeightContent?: boolean;
   forceClose$?: Observable<void>;
   nextModal$?: Observable<INextModal>;
   previousComponent?: boolean;
