@@ -77,6 +77,7 @@ export class RubicApiService {
   private get apiUrl(): string {
     const rubicApiLink = rubicApiLinkMapping[ENVIRONMENT.environmentName];
 
+    // return 'http://localhost:3000';
     return rubicApiLink ? rubicApiLink : 'https://dev1-api-v2.rubic.exchange';
   }
 

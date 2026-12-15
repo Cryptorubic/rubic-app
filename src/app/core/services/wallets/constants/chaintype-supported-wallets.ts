@@ -14,7 +14,7 @@ export const CHAIN_SUPPORTED_WALLETS = Object.values(CHAIN_TYPE).reduce(
         ];
         break;
       case CHAIN_TYPE.TON:
-        acc[CHAIN_TYPE.TON] = [WALLET_NAME.TON_CONNECT];
+        acc[CHAIN_TYPE.TON] = [WALLET_NAME.TON_CONNECT, WALLET_NAME.WALLET_CONNECT];
         break;
       case CHAIN_TYPE.TRON:
         acc[CHAIN_TYPE.TRON] = [WALLET_NAME.TRON_LINK];

@@ -4,7 +4,6 @@ import { BehaviorSubject } from 'rxjs';
 import { ErrorsService } from '@core/errors/errors.service';
 import { AddEvmChainParams } from '@core/services/wallets/models/add-evm-chain-params';
 import { MetamaskWalletAdapter } from '@core/services/wallets/wallets-adapters/evm/metamask-wallet-adapter';
-import { WalletConnectAdapter } from '@core/services/wallets/wallets-adapters/evm/wallet-connect-adapter';
 import { CoinBaseWalletAdapter } from '@core/services/wallets/wallets-adapters/evm/coin-base-wallet-adapter';
 import { StoreService } from '@core/services/store/store.service';
 import { RubicWindow } from '@shared/utils/rubic-window';
@@ -26,6 +25,11 @@ import { PhantomSolanaWalletAdapter } from '@core/services/wallets/wallets-adapt
 import { SolflareWalletAdapter } from '@core/services/wallets/wallets-adapters/solana/solflare-wallet-adapter';
 import { SafeWalletAdapter } from '@core/services/wallets/wallets-adapters/evm/safe-wallet-adapter';
 import { TonConnectAdapter } from '../wallets-adapters/ton/ton-connect-adapter';
+import { WalletConnectMultichainAdapter } from '../wallets-adapters/wallet-connect/wallet-connect-multichain-adapter';
+import {
+  isSupportsManyChainTypes,
+  SupportsManyChains
+} from '@core/services/wallets/models/abstract-interfaces';
 import { RubicError } from '@app/core/errors/models/rubic-error';
 import { SlushWalletAdapter } from '../wallets-adapters/sui/slush-wallet-adapter';
 import { SuietWalletAdapter } from '../wallets-adapters/sui/suiet-wallet-adapter';
@@ -34,6 +38,7 @@ import {
   BLOCKCHAIN_NAME,
   blockchainId,
   BlockchainName,
+  BlockchainsInfo,
   CHAIN_TYPE,
   ChainType,
   EVM_BLOCKCHAIN_NAME,
@@ -61,7 +66,10 @@ export class WalletConnectorService {
 
   private _selectedChainId = 1;
 
+  private _selectedBlockchain: BlockchainName | null = null;
+
   public set selectedChain(blockchain: BlockchainName) {
+    this._selectedBlockchain = blockchain;
     const chainId = blockchainId[blockchain];
     if (chainId) {
       this._selectedChainId = chainId;
@@ -134,7 +142,9 @@ export class WalletConnectorService {
     }
 
     if (walletName === WALLET_NAME.WALLET_CONNECT) {
-      return new WalletConnectAdapter(...defaultConstructorParameters);
+      return new WalletConnectMultichainAdapter(...defaultConstructorParameters, () =>
+        this._selectedBlockchain ? BlockchainsInfo.getChainType(this._selectedBlockchain) : null
+      );
     }
 
     if (walletName === WALLET_NAME.COIN_BASE) {
@@ -231,28 +241,60 @@ export class WalletConnectorService {
   }
 
   /**
+   * Checks if connected wallet can be switched to blockchain without reconnect:
+   * either EVM -> EVM network switch, or chain type switch in multichain wallet (e.g. WalletConnect EVM <-> TON).
+   */
+  public canSwitchChain(blockchain: BlockchainName): boolean {
+    if (!this.provider || !blockchain) {
+      return false;
+    }
+    const targetChainType = BlockchainsInfo.getChainType(blockchain);
+    if (targetChainType === this.chainType) {
+      return targetChainType === CHAIN_TYPE.EVM;
+    }
+    return (
+      isSupportsManyChainTypes(this.provider) &&
+      this.provider.supportedChainTypes.includes(targetChainType)
+    );
+  }
+
+  /**
    * Prompts the user to switch the network, or add it to the wallet if the network has not been added yet.
-   * @param evmBlockchainName Chain to switch to.
+   * For multichain wallets also switches chain type (e.g. EVM <-> TON) if it's needed.
+   * @param blockchain Chain to switch to.
    * @param customRpcUrl Custom rpc to add to user wallet.
    * @return True if the network switch was successful, otherwise false.
    */
-  public async switchChain(
-    evmBlockchainName: EvmBlockchainName,
-    customRpcUrl?: string
-  ): Promise<boolean> {
-    if (!(this.provider instanceof EvmWalletAdapter)) {
+  public async switchChain(blockchain: BlockchainName, customRpcUrl?: string): Promise<boolean> {
+    const targetChainType = BlockchainsInfo.getChainType(blockchain);
+
+    if (isSupportsManyChainTypes(this.provider) && this.chainType !== targetChainType) {
+      try {
+        await this.provider.switchChainType(targetChainType);
+      } catch (err) {
+        this.errorService.catch(err);
+        return false;
+      }
+      if (targetChainType !== CHAIN_TYPE.EVM || this.network === blockchain) {
+        return true;
+      }
+    }
+
+    if (this.chainType !== CHAIN_TYPE.EVM || !BlockchainsInfo.isEvmBlockchainName(blockchain)) {
       throw new RubicError("Can't switch chain in non evm wallet!");
     }
+    const evmBlockchainName = blockchain;
+    const provider = this.provider as unknown as SupportsManyChains<AddEvmChainParams>;
     const chainId = `0x${blockchainId[evmBlockchainName].toString(16)}`;
 
     try {
-      await this.provider.switchChain(chainId);
+      await provider.switchChain(chainId);
       return true;
     } catch (switchError) {
       if (switchError.code === 4902) {
         try {
           await this.addChain(evmBlockchainName, customRpcUrl);
-          await this.provider.switchChain(chainId);
+          await provider.switchChain(chainId);
           return true;
         } catch (err) {
           this.errorService.catch(err);

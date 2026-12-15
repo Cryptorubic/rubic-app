@@ -63,7 +63,6 @@ import { PrivateStatisticsService } from '../../shared-privacy-providers/service
 import { compareTokens } from '@app/shared/utils/utils';
 import { AsyncValidatorFn, FormControl } from '@angular/forms';
 import { isReceiverCorrect } from '../constants/receiver-validator';
-import { EvmWalletAdapter } from '@app/core/services/wallets/wallets-adapters/evm/common/evm-wallet-adapter';
 import { PrivateActionRes } from '../../shared-privacy-providers/components/private-preview-swap/models/preview-swap-options';
 import { getScannerUrl } from '../../privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
 import { waitFor } from '@cryptorubic/web3';
@@ -571,7 +570,7 @@ export class HoudiniSwapService {
     if (!this.walletConnectorService?.address || !blockchain) return Promise.resolve();
 
     const chainType = BlockchainsInfo.getChainType(blockchain);
-    const isEvmWallet = this.walletConnectorService?.provider instanceof EvmWalletAdapter;
+    const isEvmWallet = this.walletConnectorService?.chainType === CHAIN_TYPE.EVM;
 
     if (
       isEvmWallet &&

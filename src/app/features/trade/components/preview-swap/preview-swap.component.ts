@@ -6,12 +6,7 @@ import { PreviewSwapService } from '@features/trade/services/preview-swap/previe
 import { TransactionStateComponent } from '@features/trade/components/transaction-state/transaction-state.component';
 import { distinctUntilChanged, first, map, startWith, switchMap } from 'rxjs/operators';
 import { transactionStep } from '@features/trade/models/transaction-steps';
-import {
-  BlockchainsInfo,
-  EvmBlockchainName,
-  nativeTokensList,
-  ON_CHAIN_TRADE_TYPE
-} from '@cryptorubic/core';
+import { BlockchainsInfo, nativeTokensList, ON_CHAIN_TRADE_TYPE } from '@cryptorubic/core';
 import { Router } from '@angular/router';
 import ADDRESS_TYPE from '@shared/models/blockchain/address-type';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
@@ -184,7 +179,7 @@ export class PreviewSwapComponent implements OnDestroy {
 
   private async switchChain(): Promise<void> {
     const blockchain = this.swapsFormService.inputValue.fromBlockchain;
-    const switched = await this.walletConnector.switchChain(blockchain as EvmBlockchainName);
+    const switched = await this.walletConnector.switchChain(blockchain);
     if (switched) {
       await this.previewSwapService.requestTxSign();
     }
@@ -294,11 +289,14 @@ export class PreviewSwapComponent implements OnDestroy {
       state.needTrustline = true;
     }
 
+    const canSwitchChain = this.walletConnector.canSwitchChain(fromBlockchain);
+
     if (
-      (el.data.wrongNetwork &&
+      !canSwitchChain &&
+      ((el.data.wrongNetwork &&
         !BlockchainsInfo.isEvmBlockchainName(fromBlockchain) &&
         el.step !== transactionStep.success) ||
-      fromBlockchainType !== this.walletConnector.chainType
+        fromBlockchainType !== this.walletConnector.chainType)
     ) {
       state.disabled = false;
       state.action = () => this.logoutAndChangeWallet();
@@ -312,8 +310,7 @@ export class PreviewSwapComponent implements OnDestroy {
         el.step === transactionStep.swapRequest ||
         el.step === transactionStep.swapReady ||
         el.step === transactionStep.idle) &&
-      BlockchainsInfo.isEvmBlockchainName(fromBlockchain) &&
-      fromBlockchainType === this.walletConnector.chainType
+      canSwitchChain
     ) {
       state.disabled = false;
       state.action = () => this.switchChain();
