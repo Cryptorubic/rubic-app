@@ -20,6 +20,8 @@ export class FormHeaderComponent {
     map(status => status !== REFRESH_STATUS.STOPPED)
   );
 
+  public readonly quotesExpired$ = this.refreshService.quotesExpired$;
+
   public readonly chartInfo$ = this.chartService.chartInfo$;
 
   public readonly selectedForm$ = this.formsTogglerService.selectedForm$;

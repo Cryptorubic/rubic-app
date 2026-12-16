@@ -56,12 +56,21 @@ export class RefreshService {
     })
   );
 
+  private readonly _quotesExpired$ = new BehaviorSubject<boolean>(false);
+
+  public readonly quotesExpired$ = this._quotesExpired$.asObservable().pipe(distinctUntilChanged());
+
   constructor(private readonly swapFormService: SwapsFormService) {
     this.swapFormService.isFilled$.pipe(distinctUntilChanged()).subscribe(isFilled => {
       if (!isFilled) {
         this._status$.next(REFRESH_STATUS.STOPPED);
+        this.setQuotesExpired(false);
       }
     });
+  }
+
+  public setQuotesExpired(value: boolean): void {
+    this._quotesExpired$.next(value);
   }
 
   /**

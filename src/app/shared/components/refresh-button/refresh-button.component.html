@@ -1,5 +1,10 @@
 <div class="refresh-button" [tuiHint]="isMobile ? '' : refreshIconTooltip" (click)="toggleClick()">
-  <div #refreshIcon class="refresh-button__icon" inlineSVG="assets/images/icons/reload.svg"></div>
+  <div
+    #refreshIcon
+    class="refresh-button__icon"
+    [class.refresh-button__icon_warning]="highlighted"
+    inlineSVG="assets/images/icons/reload.svg"
+  ></div>
 </div>
 
 <ng-template #refreshIconTooltip>

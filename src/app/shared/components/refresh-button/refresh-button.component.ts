@@ -31,6 +31,8 @@ export class RefreshButtonComponent implements OnInit {
 
   @Input() mode: 'swaps' | 'limit-orders';
 
+  @Input() highlighted = false;
+
   @Output() onRefresh = new EventEmitter<void>();
 
   @ViewChild('refreshIcon', { static: true })

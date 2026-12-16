@@ -41,6 +41,10 @@
     &_refreshing {
       animation: 0.9s linear 0.1s infinite refreshAnimation;
     }
+
+    &_warning ::ng-deep svg path {
+      fill: var(--tui-status-warning);
+    }
   }
 }
 

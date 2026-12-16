@@ -1,6 +1,7 @@
 import { WA_WINDOW } from '@ng-web-apis/common';
 import { inject, Inject, Injectable } from '@angular/core';
-import { concatMap, forkJoin, from, Observable, of, Subject, Subscription } from 'rxjs';
+import { concatMap, forkJoin, from, fromEvent, Observable, of, Subject, Subscription } from 'rxjs';
+import { REFRESH_STATUS } from '@features/trade/models/refresh-status';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
 import {
   catchError,
@@ -92,6 +93,8 @@ export class SwapsControllerService {
 
   private readonly socketSubs: Array<Subscription> = [];
 
+  private calculationPausedByVisibility = false;
+
   private socketManager: ApiSocketManager = new CloudflareSocketManager(
     this.rubicApiService,
     this,
@@ -134,6 +137,7 @@ export class SwapsControllerService {
     this.subscribeOnCcrSettings();
     this.subscribeOnOnchainSettings();
     this.subscribeOnSwapFormFilled();
+    this.subscribeOnVisibilityChange();
 
     this.addSentryEvent();
   }
@@ -161,7 +165,15 @@ export class SwapsControllerService {
   }
 
   public startRecalculation(isForced = false): void {
+    this.refreshService.setQuotesExpired(false);
     this._calculateTrade$.next({ isForced });
+  }
+
+  private markQuotesExpired(): void {
+    const isSwapInProgress = this.refreshService.status === REFRESH_STATUS.IN_PROGRESS;
+    if (!this.swapFormService.isFilled || isSwapInProgress) return;
+
+    this.refreshService.setQuotesExpired(true);
   }
 
   private async subscribeOnSocketStatusChanges(): Promise<void> {
@@ -710,8 +722,13 @@ export class SwapsControllerService {
         })
       )
       .subscribe();
-    this.socketSubs.push(sub1, sub2);
-    return [sub1, sub2];
+    const sub3 = this.rubicApiService.handleCalculationStopped().subscribe(() => {
+      this.refreshService.setStopped();
+      this.markQuotesExpired();
+    });
+
+    this.socketSubs.push(sub1, sub2, sub3);
+    return [sub1, sub2, sub3];
   }
 
   private subscribeOnSwapFormFilled(): void {
@@ -720,6 +737,28 @@ export class SwapsControllerService {
       .subscribe(isFilled => {
         if (!isFilled) this.rubicApiService.stopCalculation();
       });
+  }
+
+  private subscribeOnVisibilityChange(): void {
+    const document = this.window.document;
+    fromEvent(document, 'visibilitychange').subscribe(() => {
+      const isSwapInProgress = this.refreshService.status === REFRESH_STATUS.IN_PROGRESS;
+
+      if (document.hidden) {
+        if (isSwapInProgress || !this.swapFormService.isFilled) return;
+        this.rubicApiService.stopCalculation();
+        this.refreshService.setStopped();
+        this.calculationPausedByVisibility = true;
+        return;
+      }
+
+      if (this.calculationPausedByVisibility) {
+        this.calculationPausedByVisibility = false;
+        if (this.swapFormService.isFilled && !isSwapInProgress) {
+          this.startRecalculation(false);
+        }
+      }
+    });
   }
 
   private checkIsEqualFromAmount(fromAmount: BigNumber): boolean {

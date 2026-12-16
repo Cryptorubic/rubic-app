@@ -12,6 +12,7 @@ import { isDepositTrade } from '@app/core/services/sdk/sdk-legacy/features/on-ch
 import { SwapsFormService } from '../swaps-form/swaps-form.service';
 import { SwapFormInput } from '../../models/swap-form-controls';
 import { getEmptySwapFormInput } from '@app/features/privacy/utils/empty-swap-form-input';
+import { RefreshService } from '@features/trade/services/refresh-service/refresh.service';
 
 type StateOptions = [
   SelectedTrade,
@@ -21,7 +22,8 @@ type StateOptions = [
   boolean,
   boolean,
   string,
-  SwapFormInput
+  SwapFormInput,
+  boolean
 ];
 
 @Injectable()
@@ -35,7 +37,8 @@ export class ActionButtonService {
         this.targetNetworkAddressService.isAddressValid$,
         this.targetNetworkAddressService.isAddressRequired$,
         this.targetNetworkAddressService.address$,
-        this.swapsFormService.inputValueDistinct$
+        this.swapsFormService.inputValueDistinct$,
+        this.refreshService.quotesExpired$
       ])
     )
     .pipe(
@@ -52,8 +55,13 @@ export class ActionButtonService {
     private readonly modalService: ModalService,
     @Inject(Injector) private readonly injector: Injector,
     private readonly targetNetworkAddressService: TargetNetworkAddressService,
-    private readonly swapsFormService: SwapsFormService
+    private readonly swapsFormService: SwapsFormService,
+    private readonly refreshService: RefreshService
   ) {}
+
+  private updateRates(): void {
+    this.refreshService.onButtonClick();
+  }
 
   private swap(): void {
     this.tradePageService.setState('preview');
@@ -75,7 +83,8 @@ export class ActionButtonService {
     isReceiverValid: boolean,
     isAddressRequired: boolean,
     receiverAddress: string,
-    formInput: SwapFormInput
+    formInput: SwapFormInput,
+    quotesExpired: boolean
   ): {
     type: 'error' | 'action';
     text: string;
@@ -96,6 +105,13 @@ export class ActionButtonService {
           action: () => {}
         };
       }
+    }
+    if (quotesExpired) {
+      return {
+        type: 'action',
+        text: 'Update rates',
+        action: this.updateRates.bind(this)
+      };
     }
     const isDeposit = isDepositTrade(currentTrade.trade);
 
@@ -206,8 +222,9 @@ export class ActionButtonService {
     boolean,
     boolean,
     string,
-    SwapFormInput
+    SwapFormInput,
+    boolean
   ] {
-    return [null, false, false, '', true, false, '', getEmptySwapFormInput()];
+    return [null, false, false, '', true, false, '', getEmptySwapFormInput(), false];
   }
 }

@@ -365,6 +365,13 @@ export class RubicApiService {
     );
   }
 
+  public handleCalculationStopped(): Observable<{ reason: string }> {
+    return this.socket$.pipe(
+      filter(socket => !!socket),
+      switchMap(socket => fromEvent<{ reason: string }>(socket, 'calculation_stopped'))
+    );
+  }
+
   public handleSocketConnected(): Observable<void> {
     return this.socket$.pipe(
       filter(socket => !!socket),

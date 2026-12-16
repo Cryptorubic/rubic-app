@@ -37,6 +37,7 @@
     }
     <app-refresh-button
       [isRotating$]="isRefreshRotating$"
+      [highlighted]="!!(quotesExpired$ | async)"
       (onRefresh)="refreshTrades()"
     ></app-refresh-button>
     @if (state.selectedForm === MAIN_FORM_TYPE.SWAP) {
