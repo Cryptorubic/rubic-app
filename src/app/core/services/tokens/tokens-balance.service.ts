@@ -80,8 +80,7 @@ export class TokensBalanceService {
   }
 
   private getUserAddressForBlockchain(blockchain: BlockchainName): string | null {
-    const chainType = getChainTypeSafe(blockchain);
-    return chainType ? this.authService.getAddressForChainType(chainType) : null;
+    return blockchain ? this.authService.getAddressForBlockchain(blockchain) : null;
   }
 
   public async waitForBalanceChangeAndCall<T>(
@@ -262,7 +261,8 @@ export class TokensBalanceService {
   private async fetchT1Balances(
     address: string,
     chainType: ChainType,
-    chains: BlockchainName[]
+    chains: BlockchainName[],
+    isAllowedChain: (chain: BlockchainName) => boolean = () => true
   ): Promise<boolean> {
     if (chainType !== CHAIN_TYPE.EVM) {
       return false;
@@ -280,7 +280,8 @@ export class TokensBalanceService {
           }
           Object.entries(el)
             .filter(
-              ([chain]: [BlockchainName, BackendBalanceToken[]]) => this.tokensStore.tokens?.[chain]
+              ([chain]: [BlockchainName, BackendBalanceToken[]]) =>
+                this.tokensStore.tokens?.[chain] && isAllowedChain(chain)
             )
             .forEach(([blockchain, tokens]) => {
               this.tokensStore.addBlockchainBalanceTokens(
@@ -400,7 +401,8 @@ export class TokensBalanceService {
   private async fetchT2Balances(
     address: string,
     type: ChainType,
-    availableNetworks: BlockchainName[]
+    availableNetworks: BlockchainName[],
+    isAllowedChain: (chain: BlockchainName) => boolean = () => true
   ): Promise<void> {
     const blChains: BlockchainName[] = Object.values(TEST_EVM_BLOCKCHAIN_NAME);
 
@@ -408,7 +410,8 @@ export class TokensBalanceService {
       (chain: BlockchainName) =>
         !availableNetworks.includes(chain) &&
         !blChains.includes(chain) &&
-        type === BlockchainsInfo.getChainType(chain)
+        type === BlockchainsInfo.getChainType(chain) &&
+        isAllowedChain(chain)
     );
 
     return this.fetchListBalances(address, type, chains);
@@ -447,13 +450,13 @@ export class TokensBalanceService {
   }
 
   public subscribeOnWallet(): void {
-    this.authService.connectedAddresses$
+    this.authService.connectedAccounts$
       .pipe(
         combineLatestWith(
           this.configService.balanceNetworks$.pipe(first(el => Boolean(el?.length)))
         )
       )
-      .subscribe(([addresses, balanceNetworks]) => {
+      .subscribe(([{ addresses, supportedBlockchains }, balanceNetworks]) => {
         const entries = Object.entries(addresses) as [ChainType, string][];
         this.tokensStore.clearAllBalances();
         if (!entries.length) {
@@ -463,7 +466,7 @@ export class TokensBalanceService {
         this.collectionsFacade.allTokens.setBalanceLoading(true);
         Promise.all(
           entries.map(([chainType, address]) =>
-            this.fetchChainTypeBalances(address, chainType, balanceNetworks)
+            this.fetchChainTypeBalances(address, chainType, balanceNetworks, supportedBlockchains)
           )
         ).finally(() => this.collectionsFacade.allTokens.setBalanceLoading(false));
       });
@@ -472,14 +475,19 @@ export class TokensBalanceService {
   private async fetchChainTypeBalances(
     address: string,
     chainType: ChainType,
-    balanceNetworks: BlockchainName[]
+    balanceNetworks: BlockchainName[],
+    supportedBlockchains: BlockchainName[] | null
   ): Promise<void> {
+    const isAllowedChain = (chain: BlockchainName): boolean =>
+      !supportedBlockchains || supportedBlockchains.includes(chain);
+    const allowedBalanceNetworks = balanceNetworks.filter(isAllowedChain);
+
     const [successT1request] = await Promise.all([
-      this.fetchT1Balances(address, chainType, balanceNetworks),
-      this.fetchT2Balances(address, chainType, balanceNetworks)
+      this.fetchT1Balances(address, chainType, allowedBalanceNetworks, isAllowedChain),
+      this.fetchT2Balances(address, chainType, balanceNetworks, isAllowedChain)
     ]);
     if (!successT1request) {
-      await this.fetchListBalances(address, chainType, balanceNetworks);
+      await this.fetchListBalances(address, chainType, allowedBalanceNetworks);
     }
   }
 

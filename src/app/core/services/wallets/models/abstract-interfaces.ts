@@ -1,4 +1,4 @@
-import { ChainType } from '@cryptorubic/core';
+import { BlockchainName, ChainType } from '@cryptorubic/core';
 
 export interface SupportsManyChains<ChainParams> {
   switchChain: (chainId: string) => Promise<void | never>;
@@ -13,6 +13,7 @@ export interface SupportsManyChainTypes {
   readonly supportedChainTypes: ChainType[];
   switchChainType: (chainType: ChainType) => Promise<void | never>;
   getAddressByChainType: (chainType: ChainType) => string | null;
+  getSupportedBlockchains: () => BlockchainName[];
 }
 
 export function isSupportsManyChainTypes(adapter: unknown): adapter is SupportsManyChainTypes {

@@ -290,13 +290,18 @@ export class PreviewSwapComponent implements OnDestroy {
     }
 
     const canSwitchChain = this.walletConnector.canSwitchChain(fromBlockchain);
+    const isUnsupportedByWallet =
+      Boolean(this.walletConnector.address) &&
+      el.step !== transactionStep.success &&
+      !this.walletConnector.isBlockchainSupportedByWallet(fromBlockchain);
 
     if (
       !canSwitchChain &&
       ((el.data.wrongNetwork &&
         !BlockchainsInfo.isEvmBlockchainName(fromBlockchain) &&
         el.step !== transactionStep.success) ||
-        fromBlockchainType !== this.walletConnector.chainType)
+        fromBlockchainType !== this.walletConnector.chainType ||
+        isUnsupportedByWallet)
     ) {
       state.disabled = false;
       state.action = () => this.logoutAndChangeWallet();

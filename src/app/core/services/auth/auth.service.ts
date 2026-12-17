@@ -7,17 +7,30 @@ import { UserInterface } from './models/user.interface';
 import { WALLET_NAME } from '@core/wallets-modal/components/wallets-modal/models/wallet-name';
 import { compareAddresses } from '@shared/utils/utils';
 import { GoogleTagManagerService } from '@core/services/google-tag-manager/google-tag-manager.service';
-import { ChainType } from '@cryptorubic/core';
+import { BlockchainName, ChainType } from '@cryptorubic/core';
 
-function isEqualAddresses(
-  prev: Partial<Record<ChainType, string>>,
-  next: Partial<Record<ChainType, string>>
-): boolean {
-  const prevKeys = Object.keys(prev) as ChainType[];
-  const nextKeys = Object.keys(next) as ChainType[];
+export interface ConnectedAccounts {
+  addresses: Partial<Record<ChainType, string>>;
+  supportedBlockchains: BlockchainName[] | null;
+}
+
+function isEqualAccounts(prev: ConnectedAccounts, next: ConnectedAccounts): boolean {
+  const prevKeys = Object.keys(prev.addresses) as ChainType[];
+  const nextKeys = Object.keys(next.addresses) as ChainType[];
+  const prevChains = prev.supportedBlockchains;
+  const nextChains = next.supportedBlockchains;
+  const isEqualChains =
+    prevChains === nextChains ||
+    (Boolean(prevChains) &&
+      Boolean(nextChains) &&
+      prevChains.length === nextChains.length &&
+      prevChains.every(chain => nextChains.includes(chain)));
   return (
+    isEqualChains &&
     prevKeys.length === nextKeys.length &&
-    prevKeys.every(chainType => compareAddresses(prev[chainType], next[chainType]))
+    prevKeys.every(chainType =>
+      compareAddresses(prev.addresses[chainType], next.addresses[chainType])
+    )
   );
 }
 
@@ -44,17 +57,33 @@ export class AuthService {
     return this.user?.chainType;
   }
 
-  public readonly connectedAddresses$: Observable<Partial<Record<ChainType, string>>> =
-    combineLatest([this.currentUser$, this.walletConnectorService.addressChange$]).pipe(
-      map(([user]) => (user?.address ? this.walletConnectorService.getConnectedAddresses() : {})),
-      distinctUntilChanged(isEqualAddresses)
-    );
+  public readonly connectedAccounts$: Observable<ConnectedAccounts> = combineLatest([
+    this.currentUser$,
+    this.walletConnectorService.addressChange$
+  ]).pipe(
+    map(([user]) =>
+      user?.address
+        ? {
+            addresses: this.walletConnectorService.getConnectedAddresses(),
+            supportedBlockchains: this.walletConnectorService.getSupportedBlockchains()
+          }
+        : { addresses: {}, supportedBlockchains: null }
+    ),
+    distinctUntilChanged(isEqualAccounts)
+  );
 
   public getAddressForChainType(chainType: ChainType): string | null {
     if (!this.userAddress) {
       return null;
     }
     return this.walletConnectorService.getAddressForChainType(chainType);
+  }
+
+  public getAddressForBlockchain(blockchain: BlockchainName): string | null {
+    if (!this.userAddress) {
+      return null;
+    }
+    return this.walletConnectorService.getAddressForBlockchain(blockchain);
   }
 
   constructor(

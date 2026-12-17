@@ -259,6 +259,39 @@ export class WalletConnectMultichainAdapter
     return null;
   }
 
+  public getSupportedBlockchains(): BlockchainName[] {
+    if (!this.isEnabled) {
+      return [];
+    }
+    const blockchains: BlockchainName[] = this.getApprovedEvmChainIds()
+      .map(chainId => BlockchainsInfo.getBlockchainNameById(chainId))
+      .filter(
+        (blockchain): blockchain is EvmBlockchainName =>
+          Boolean(blockchain) && BlockchainsInfo.isEvmBlockchainName(blockchain)
+      );
+    if (this.getNamespaceAccounts(TON_NAMESPACE).length) {
+      blockchains.push(BLOCKCHAIN_NAME.TON);
+    }
+    return blockchains;
+  }
+
+  /**
+   * @returns EVM chain ids approved in session: `namespaces.eip155.chains`, or chain ids of accounts.
+   */
+  private getApprovedEvmChainIds(): number[] {
+    const namespace = this.provider?.session?.namespaces?.[EVM_NAMESPACE];
+    if (!namespace) {
+      return [];
+    }
+    const caipChains = namespace.chains?.length
+      ? namespace.chains
+      : namespace.accounts.map(account => account.split(':').slice(0, 2).join(':'));
+    const chainIds = caipChains
+      .map(caipChain => Number(caipChain.split(':')[1]))
+      .filter(chainId => Number.isFinite(chainId) && chainId > 0);
+    return [...new Set(chainIds)];
+  }
+
   private getTonFriendlyAddress(): string | null {
     const tonAccount = this.getAccountAddress(TON_NAMESPACE);
     if (!tonAccount) {

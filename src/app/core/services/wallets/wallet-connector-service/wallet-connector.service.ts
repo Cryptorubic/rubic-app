@@ -244,6 +244,41 @@ export class WalletConnectorService {
     return chainType === this.chainType ? this.address : null;
   }
 
+  /**
+   * Checks if connected wallet works with blockchain.
+   * Multichain wallets approve only part of requested blockchains, others are checked by chain type.
+   */
+  public isBlockchainSupportedByWallet(blockchain: BlockchainName): boolean {
+    if (!this.provider?.address || !blockchain) {
+      return false;
+    }
+    if (isSupportsManyChainTypes(this.provider)) {
+      return this.provider.getSupportedBlockchains().includes(blockchain);
+    }
+    try {
+      return BlockchainsInfo.getChainType(blockchain) === this.chainType;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * @returns connected account address for blockchain, or null if wallet does not support it.
+   */
+  public getAddressForBlockchain(blockchain: BlockchainName): string | null {
+    if (!this.isBlockchainSupportedByWallet(blockchain)) {
+      return null;
+    }
+    return this.getAddressForChainType(BlockchainsInfo.getChainType(blockchain));
+  }
+
+  /**
+   * @returns blockchains approved by multichain wallet, or null if wallet is not limited by approved list.
+   */
+  public getSupportedBlockchains(): BlockchainName[] | null {
+    return isSupportsManyChainTypes(this.provider) ? this.provider.getSupportedBlockchains() : null;
+  }
+
   public getConnectedAddresses(): Partial<Record<ChainType, string>> {
     return this.connectedChainTypes.reduce<Partial<Record<ChainType, string>>>((acc, chainType) => {
       const address = this.getAddressForChainType(chainType);
@@ -285,6 +320,12 @@ export class WalletConnectorService {
     if (!this.provider || !blockchain) {
       return false;
     }
+    if (
+      isSupportsManyChainTypes(this.provider) &&
+      !this.isBlockchainSupportedByWallet(blockchain)
+    ) {
+      return false;
+    }
     const targetChainType = BlockchainsInfo.getChainType(blockchain);
     if (targetChainType === this.chainType) {
       return targetChainType === CHAIN_TYPE.EVM;
@@ -304,6 +345,17 @@ export class WalletConnectorService {
    */
   public async switchChain(blockchain: BlockchainName, customRpcUrl?: string): Promise<boolean> {
     const targetChainType = BlockchainsInfo.getChainType(blockchain);
+
+    // Network is not approved in WalletConnect session: wallet rejects switch and add requests.
+    if (
+      isSupportsManyChainTypes(this.provider) &&
+      !this.isBlockchainSupportedByWallet(blockchain)
+    ) {
+      this.errorService.catch(
+        new RubicError(`${blockchainLabel[blockchain]} is not supported by connected wallet.`)
+      );
+      return false;
+    }
 
     if (isSupportsManyChainTypes(this.provider) && this.chainType !== targetChainType) {
       try {

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Injector } from '@angular/core';
 import { switchMap } from 'rxjs';
-import { BlockchainsInfo, Token } from '@cryptorubic/core';
+import { Token } from '@cryptorubic/core';
 import { TranslateService } from '@ngx-translate/core';
 import { AvailableTokenAmount } from '@shared/models/tokens/available-token-amount';
 import { AuthService } from '@core/services/auth/auth.service';
@@ -36,9 +36,7 @@ export class CustomTokenService {
         switchMap(async confirm => {
           if (confirm) {
             try {
-              const userAddress = this.authService.getAddressForChainType(
-                BlockchainsInfo.getChainType(customToken.blockchain)
-              );
+              const userAddress = this.authService.getAddressForBlockchain(customToken.blockchain);
               if (userAddress) {
                 const tokenBalance = await this.sdkLegacyService.adaptersFactoryService
                   .getAdapter(customToken.blockchain as RubicAny)
