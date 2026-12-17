@@ -20,6 +20,7 @@ import {
 } from '@cryptorubic/web3';
 import { SdkLegacyService } from '@app/core/services/sdk/sdk-legacy/sdk-legacy.service';
 import { RubicApiService } from '@app/core/services/sdk/sdk-legacy/rubic-api/rubic-api.service';
+import { PROVIDERS_FORCE_FEE_LIMIT_ESTIMATION } from '../../../../../cross-chain/calculation-manager/providers/common/tron-cross-chain-trade/constants/providers-requiring-fee-limit-assignment';
 
 export abstract class TronOnChainTrade extends OnChainTrade {
   protected lastTransactionConfig: TronTransactionConfig | null = null;
@@ -107,13 +108,13 @@ export abstract class TronOnChainTrade extends OnChainTrade {
           ...(transactionData.callValue && {
             callValue: new BigNumber(transactionData.callValue).toNumber()
           }),
-          ...(transactionData.rawParameter && {
-            rawParameter: transactionData.rawParameter
-          })
+          ...(transactionData.rawParameter && { rawParameter: transactionData.rawParameter }),
+          ...(transactionData.data && { input: transactionData.data })
         },
         contractAddress: transactionData.to,
         methodSignature: transactionData.signature,
-        parameters: transactionData.arguments
+        parameters: transactionData.arguments,
+        useEstimatedEnergy: PROVIDERS_FORCE_FEE_LIMIT_ESTIMATION.includes(this.type)
       });
 
       return transactionHash!;
