@@ -20,7 +20,7 @@
 
   @include b($mobile-md) {
     height: 72vh;
-    padding: var(--tui-padding-l);
+    padding: var(--tui-padding-l) var(--tui-padding-l) 0;
     background: none;
     border-radius: 0;
   }
@@ -158,6 +158,19 @@ tui-loader {
 
 .large-iframe-token-container {
   height: 430px;
+}
+
+:host-context(.full-height-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+
+  .tokens-container {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 240px;
+  }
 }
 
 @include b($mobile-md) {

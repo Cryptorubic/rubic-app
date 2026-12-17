@@ -5,7 +5,7 @@ import {
   firstValueFrom,
   forkJoin,
   from,
-  interval,
+  timer,
   Observable,
   of,
   Subject,
@@ -16,6 +16,7 @@ import {
   combineLatestWith,
   debounceTime,
   distinctUntilChanged,
+  exhaustMap,
   filter,
   finalize,
   first,
@@ -34,7 +35,7 @@ import { BLOCKCHAINS } from '@shared/constants/blockchain/ui-blockchains';
 import { blockchainColor } from '@shared/constants/blockchain/blockchain-color';
 import { SwapsStateService } from '@features/trade/services/swaps-state/swaps-state.service';
 import { SwapsControllerService } from '@features/trade/services/swaps-controller/swaps-controller.service';
-import { TX_STATUS } from '@cryptorubic/web3';
+import { TX_STATUS, TxStatus } from '@cryptorubic/web3';
 import { SdkService } from '@core/services/sdk/sdk.service';
 import { TransactionState } from '@features/trade/models/transaction-state';
 import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
@@ -56,6 +57,7 @@ import { ERROR_TYPE } from '@app/core/errors/models/error-type';
 import { RubicError } from '@app/core/errors/models/rubic-error';
 import { TxRevertedInBlockchainError } from '@app/core/errors/models/common/tx-reverted-in-blockchain.error';
 import {
+  BLOCKCHAIN_NAME,
   BlockchainName,
   BlockchainsInfo,
   CHAIN_TYPE,
@@ -64,7 +66,6 @@ import {
   OnChainTradeType
 } from '@cryptorubic/core';
 import { CrossChainTrade } from '@app/core/services/sdk/sdk-legacy/features/cross-chain/calculation-manager/providers/common/cross-chain-trade';
-import { OnChainTrade } from '@app/core/services/sdk/sdk-legacy/features/on-chain/calculation-manager/common/on-chain-trade/on-chain-trade';
 import { isAsyncOnChainTradeType } from '@features/trade/constants/async-on-chain-trade-types';
 import { SimulationFailedError } from '@app/core/errors/models/common/simulation-failed.error';
 import { ModalService } from '@app/core/modals/services/modal.service';
@@ -80,6 +81,10 @@ import {
 } from '@app/core/services/sdk/sdk-legacy/features/cross-chain/calculation-manager/providers/common/cross-chain-transfer-trade/constans/transfer-trade-supported-providers';
 import { BRIDGE_PROVIDERS } from '../../constants/bridge-providers';
 
+const DST_STATUS_POLLING_INTERVAL_MS = 3_000;
+
+const DST_STATUS_REQUEST_TIMEOUT_MS = 15_000;
+
 @Injectable()
 export class PreviewSwapService {
   private readonly _transactionState$ = new BehaviorSubject<TransactionState>({
@@ -94,6 +99,13 @@ export class PreviewSwapService {
    * onDestroy PreviewSwapComponent - it will prevent to unexpected side actions on UI
    */
   private useCallback = false;
+
+  private dstPollingSubscription$: Subscription | null = null;
+
+  /**
+   * Source tx hash the destination status polling was started for.
+   */
+  private dstPollingHash: string | null = null;
 
   public get transactionState(): TransactionState {
     return this._transactionState$.getValue();
@@ -263,6 +275,7 @@ export class PreviewSwapService {
   }
 
   public deactivatePage(): void {
+    this.stopDstTxStatusPolling();
     this.subscriptions$.forEach(sub => sub?.unsubscribe());
     this.subscriptions$.length = 0;
     this.useCallback = false;
@@ -346,28 +359,64 @@ export class PreviewSwapService {
     this.subscriptions$.push(transactionStateSubscription$);
   }
 
-  public initDstTxStatusPolling(srcHash: string, toBlockchain: BlockchainName): void {
-    const pollingSubscription$ = interval(30_000)
+  public initDstTxStatusPolling(
+    srcHash: string,
+    toBlockchain: BlockchainName,
+    needTrustlineAfterSwap: boolean = false
+  ): void {
+    if (this.dstPollingHash === srcHash) {
+      return;
+    }
+    this.stopDstTxStatusPolling();
+    this.dstPollingHash = srcHash;
+
+    let srcTxStatus: TxStatus | undefined;
+
+    const pollingSubscription$ = timer(0, DST_STATUS_POLLING_INTERVAL_MS)
       .pipe(
-        startWith(-1),
-        switchMap(() => this.selectedTradeState$.pipe(first())),
-        switchMap(tradeState => {
-          return from(
-            this.sdkService.crossChainStatusManager.getCrossChainStatusExtended(
-              (tradeState.trade as CrossChainTrade | OnChainTrade).rubicId,
-              srcHash,
-              tradeState.trade.from.blockchain
-            )
-          ).pipe(
-            timeout(29_000),
-            catchError(() => {
-              return of({
-                srcTxStatus: TX_STATUS.SUCCESS,
-                dstTxStatus: TX_STATUS.PENDING,
-                dstTxHash: null
-              });
+        exhaustMap(() =>
+          this.selectedTradeState$.pipe(
+            first(),
+            switchMap(tradeState => {
+              const trade = tradeState.trade as CrossChainTrade;
+
+              return from(
+                this.sdkService.crossChainStatusManager.getCrossChainStatusExtended(
+                  trade.rubicId,
+                  trade.usesSignedOrder ? undefined : srcHash,
+                  trade.from.blockchain,
+                  {
+                    knownSrcStatus: srcTxStatus,
+                    // Blockcypher is rate-limited, source status is checked by the signer
+                    skipSrcCheck: trade.from.blockchain === BLOCKCHAIN_NAME.BITCOIN
+                  }
+                )
+              ).pipe(
+                timeout(DST_STATUS_REQUEST_TIMEOUT_MS),
+                catchError(() => {
+                  return of({
+                    srcTxStatus: srcTxStatus ?? TX_STATUS.PENDING,
+                    dstTxStatus: TX_STATUS.PENDING,
+                    dstTxHash: null
+                  });
+                })
+              );
             })
-          );
+          )
+        ),
+        tap(crossChainStatus => {
+          if (crossChainStatus.srcTxStatus === TX_STATUS.SUCCESS) {
+            srcTxStatus = TX_STATUS.SUCCESS;
+            if (
+              this.transactionState.step === transactionStep.sourcePending &&
+              !needTrustlineAfterSwap
+            ) {
+              this.setNextTxState({
+                step: 'destinationPending',
+                data: { ...this.transactionState.data }
+              });
+            }
+          }
         }),
         tap(crossChainStatus => {
           if (
@@ -417,7 +466,27 @@ export class PreviewSwapService {
         )
       )
       .subscribe();
+    this.dstPollingSubscription$ = pollingSubscription$;
     this.subscriptions$.push(pollingSubscription$);
+  }
+
+  private stopDstTxStatusPolling(): void {
+    this.dstPollingSubscription$?.unsubscribe();
+    this.dstPollingSubscription$ = null;
+    this.dstPollingHash = null;
+  }
+
+  private isSrcConfirmedByPolling(txHash: string | undefined): boolean {
+    const confirmedSteps: TransactionStep[] = [
+      transactionStep.destinationPending,
+      transactionStep.trustlinePending,
+      transactionStep.success
+    ];
+    return (
+      !!txHash &&
+      this.dstPollingHash === txHash &&
+      confirmedSteps.includes(this.transactionState.step)
+    );
   }
 
   private subscribeOnNetworkChange(): void {
@@ -616,6 +685,15 @@ export class PreviewSwapService {
                     step: 'sourcePending',
                     data: { ...this.transactionState.data }
                   });
+
+                  const trade = tradeState.trade;
+                  if (
+                    trade instanceof CrossChainTrade &&
+                    !trade.usesSignedOrder &&
+                    !tradeState.needTrustlineOptions?.needTrustlineAfterSwap
+                  ) {
+                    this.initDstTxStatusPolling(hash, trade.to.blockchain);
+                  }
                 }
               },
               onSwap: () => {
@@ -625,14 +703,25 @@ export class PreviewSwapService {
                   const isAsyncOnChain = isAsyncOnChainTradeType(tradeState.trade.type);
 
                   if (tradeState.trade instanceof CrossChainTrade || isAsyncOnChain) {
-                    if (!tradeState.needTrustlineOptions?.needTrustlineAfterSwap) {
+                    const needTrustlineAfterSwap =
+                      tradeState.needTrustlineOptions?.needTrustlineAfterSwap;
+                    const isPollingStarted = !!txHash && this.dstPollingHash === txHash;
+                    if (
+                      !needTrustlineAfterSwap &&
+                      (!isPollingStarted ||
+                        this.transactionState.step === transactionStep.sourcePending)
+                    ) {
                       this.setNextTxState({
                         step: 'destinationPending',
                         data: { ...this.transactionState.data }
                       });
                     }
 
-                    this.initDstTxStatusPolling(txHash, tradeState.trade.to.blockchain);
+                    this.initDstTxStatusPolling(
+                      txHash,
+                      tradeState.trade.to.blockchain,
+                      needTrustlineAfterSwap
+                    );
                   } else {
                     this.setNextTxState({
                       step: 'success',
@@ -646,8 +735,10 @@ export class PreviewSwapService {
 
                 this.recentTradesStoreService.updateUnreadTrades();
               },
+              shouldIgnoreError: () => this.useCallback && this.isSrcConfirmedByPolling(txHash),
               onError: (err: RubicError<ERROR_TYPE> | null) => {
                 if (this.useCallback) {
+                  this.stopDstTxStatusPolling();
                   if (err instanceof SimulationFailedError) {
                     this.setNextTxState({
                       step: 'swapRetry',

@@ -115,7 +115,7 @@ const onChainTradeProviders: Record<OnChainTradeType, ProviderInfo> = {
     color: '#EE3652'
   },
   [ON_CHAIN_TRADE_TYPE.BITGET]: {
-    name: 'Bitget',
+    name: 'Bitget Wallet X',
     image: `${commonImageBasePath}bitget.svg`,
     color: '#00F0FF'
   },

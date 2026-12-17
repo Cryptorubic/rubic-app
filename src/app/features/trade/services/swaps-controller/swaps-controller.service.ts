@@ -275,6 +275,7 @@ export class SwapsControllerService {
       onError?: (err: RubicError<ERROR_TYPE> | null) => void;
       onSimulationSuccess?: () => Promise<boolean>;
       onRateChange?: (rateChangeInfo: RateChangeInfo) => Promise<boolean>;
+      shouldIgnoreError?: () => boolean;
     },
     options: SwapMethodOptions = {
       useCacheData: false,
@@ -319,6 +320,10 @@ export class SwapsControllerService {
         );
       }
     } catch (err) {
+      if (callback.shouldIgnoreError?.()) {
+        console.error(err);
+        return;
+      }
       if (err instanceof AmountChangeWarning) {
         const rateChangeInfo = {
           oldAmount: Token.fromWei(err.oldAmount, trade.to.decimals),
@@ -356,6 +361,10 @@ export class SwapsControllerService {
               );
             }
           } catch (innerErr) {
+            if (callback.shouldIgnoreError?.()) {
+              console.error(innerErr);
+              return;
+            }
             this.catchSwapError(innerErr, tradeState, callback?.onError);
           }
         } else {

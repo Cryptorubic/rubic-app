@@ -1,0 +1,18 @@
+:host-context(.full-height-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+
+  ::ng-deep {
+    app-window-container,
+    app-window-container > .window-container,
+    app-window-container > .window-container > main {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      padding-bottom: 0;
+    }
+  }
+}
