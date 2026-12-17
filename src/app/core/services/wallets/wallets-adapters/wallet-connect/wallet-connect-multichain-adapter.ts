@@ -68,6 +68,53 @@ const NAMESPACE_BY_CHAIN_TYPE: Partial<Record<ChainType, string>> = {
 
 const STORAGE_PREFIX = 'rubic-wc-multichain';
 
+let universalProviderPromise: Promise<UniversalProvider> | null = null;
+
+let appKitPromise: Promise<AppKit> | null = null;
+
+function getUniversalProvider(): Promise<UniversalProvider> {
+  if (!universalProviderPromise) {
+    universalProviderPromise = UniversalProvider.init({
+      projectId: WALLET_CONNECT_PROJECT_ID,
+      metadata: WALLET_CONNECT_METADATA,
+      customStoragePrefix: STORAGE_PREFIX
+    }).catch(err => {
+      universalProviderPromise = null;
+      throw err;
+    });
+  }
+  return universalProviderPromise;
+}
+
+function getAppKit(universalProvider: UniversalProvider): Promise<AppKit> {
+  if (!appKitPromise) {
+    appKitPromise = Promise.all([import('@reown/appkit/core'), import('@reown/appkit/networks')])
+      .then(([{ createAppKit }, { mainnet, ton }]) =>
+        createAppKit({
+          projectId: WALLET_CONNECT_PROJECT_ID,
+          metadata: WALLET_CONNECT_METADATA,
+          networks: [mainnet, ton],
+          universalProvider,
+          manualWCControl: true,
+          allowUnsupportedChain: true,
+          themeMode: 'dark',
+          features: {
+            analytics: false,
+            email: false,
+            socials: false,
+            swaps: false,
+            onramp: false
+          }
+        })
+      )
+      .catch(err => {
+        appKitPromise = null;
+        throw err;
+      });
+  }
+  return appKitPromise;
+}
+
 interface TonConnectMessage {
   address: string;
   amount: string;
@@ -110,8 +157,6 @@ export class WalletConnectMultichainAdapter
   }
 
   private provider: UniversalProvider | null = null;
-
-  private modal: AppKit | null = null;
 
   private evmChainId: number | null = null;
 
@@ -177,11 +222,7 @@ export class WalletConnectMultichainAdapter
   }
 
   public async activate(): Promise<void> {
-    this.provider = await UniversalProvider.init({
-      projectId: WALLET_CONNECT_PROJECT_ID,
-      metadata: WALLET_CONNECT_METADATA,
-      customStoragePrefix: STORAGE_PREFIX
-    });
+    this.provider = await getUniversalProvider();
 
     if (!this.provider.session || !this.supportedChainTypes.length) {
       await this.connectWithQrModal();
@@ -212,6 +253,9 @@ export class WalletConnectMultichainAdapter
       if (this.provider.session) {
         await this.provider.disconnect().catch(() => {});
       }
+    }
+    if (appKitPromise) {
+      await appKitPromise.then(modal => modal.resetWcConnection()).catch(() => {});
     }
     this.evmChainId = null;
     this.activeChainType = CHAIN_TYPE.EVM;
@@ -332,7 +376,8 @@ export class WalletConnectMultichainAdapter
   }
 
   private async connectWithQrModal(): Promise<void> {
-    const modal = await this.getModal();
+    const modal = await getAppKit(this.provider);
+    modal.resetWcConnection();
 
     try {
       await new Promise<void>((resolve, reject) => {
@@ -346,14 +391,10 @@ export class WalletConnectMultichainAdapter
           }
         };
 
-        // AppKit with manualWCControl listens to provider 'display_uri' itself.
         modal.open();
         unsubscribe = modal.subscribeState(state => {
           if (!state.open && !this.provider.session) {
-            settle(() => {
-              this.provider.abortPairingAttempt();
-              reject(new WalletlinkError());
-            });
+            settle(() => reject(new WalletlinkError()));
           }
         });
 
@@ -395,32 +436,6 @@ export class WalletConnectMultichainAdapter
         events: []
       }
     };
-  }
-
-  private async getModal(): Promise<AppKit> {
-    if (!this.modal) {
-      const [{ createAppKit }, { mainnet, ton }] = await Promise.all([
-        import('@reown/appkit/core'),
-        import('@reown/appkit/networks')
-      ]);
-      this.modal = createAppKit({
-        projectId: WALLET_CONNECT_PROJECT_ID,
-        metadata: WALLET_CONNECT_METADATA,
-        networks: [mainnet, ton],
-        universalProvider: this.provider,
-        manualWCControl: true,
-        allowUnsupportedChain: true,
-        themeMode: 'dark',
-        features: {
-          analytics: false,
-          email: false,
-          socials: false,
-          swaps: false,
-          onramp: false
-        }
-      });
-    }
-    return this.modal;
   }
 
   private subscribeOnProviderEvents(): void {
