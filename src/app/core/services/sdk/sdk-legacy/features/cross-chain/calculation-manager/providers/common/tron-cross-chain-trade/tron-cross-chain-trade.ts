@@ -1,4 +1,9 @@
-import { PriceTokenAmount, SwapRequestInterface, TronBlockchainName } from '@cryptorubic/core';
+import {
+  PriceTokenAmount,
+  SwapRequestInterface,
+  TransferTransactionInterface,
+  TronBlockchainName
+} from '@cryptorubic/core';
 import BigNumber from 'bignumber.js';
 import { EncodeTransactionOptions } from '../../../../../common/models/encode-transaction-options';
 import { SwapTransactionOptions } from '../../../../../common/models/swap-transaction-options';
@@ -12,8 +17,11 @@ import {
   UnnecessaryApproveError
 } from '@cryptorubic/web3';
 import { MarkRequired } from '../../../models/utility-types';
+import { PROVIDERS_FORCE_FEE_LIMIT_ESTIMATION } from './constants/providers-requiring-fee-limit-assignment';
 
-export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactionConfig> {
+type TronTxConfig = TronTransactionConfig | TransferTransactionInterface;
+
+export abstract class TronCrossChainTrade extends CrossChainTrade<TronTxConfig> {
   public abstract override readonly from: PriceTokenAmount<TronBlockchainName>;
 
   protected get chainAdapter(): TronAdapter {
@@ -84,7 +92,6 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
       await this.checkTradeErrors();
     }
     await this.checkReceiverAddress(options.receiverAddress, true);
-    const method = options?.testMode ? 'sendTransaction' : 'trySendTransaction';
 
     const { onConfirm } = options;
     let transactionHash: string;
@@ -96,25 +103,33 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
     };
 
     const fromAddress = this.walletAddress;
-    const transactionConfig = await this.encode({ ...options, fromAddress });
+    const txConfig = await this.encode({ ...options, fromAddress });
 
     try {
-      await this.chainAdapter.signer[method]({
-        txOptions: {
-          onTransactionHash,
-          ...(transactionConfig?.feeLimit && { feeLimit: transactionConfig.feeLimit }),
-          ...(transactionConfig.callValue && {
-            callValue: new BigNumber(transactionConfig.callValue).toNumber()
-          }),
-          ...(transactionConfig.rawParameter && {
-            rawParameter: transactionConfig.rawParameter
-          }),
-          ...(transactionConfig.memo && { memo: transactionConfig.memo })
-        },
-        contractAddress: transactionConfig.to,
-        methodSignature: transactionConfig.signature,
-        parameters: transactionConfig.arguments
-      });
+      if (this.isTransferConfig(txConfig)) {
+        await this.chainAdapter.signer.transfer({
+          receiver: txConfig.depositAddress,
+          tokenAddress: this.from.address,
+          tokenWeiAmount: this.from.stringWeiAmount,
+          txOptions: { onTransactionHash }
+        });
+      } else {
+        const method = options?.testMode ? 'sendTransaction' : 'trySendTransaction';
+        await this.chainAdapter.signer[method]({
+          txOptions: {
+            onTransactionHash,
+            ...(txConfig?.feeLimit && { feeLimit: txConfig.feeLimit }),
+            ...(txConfig.callValue && { callValue: new BigNumber(txConfig.callValue).toNumber() }),
+            ...(txConfig.rawParameter && { rawParameter: txConfig.rawParameter }),
+            ...(txConfig.memo && { memo: txConfig.memo }),
+            ...(txConfig.data && { input: txConfig.data })
+          },
+          contractAddress: txConfig.to,
+          methodSignature: txConfig.signature,
+          parameters: txConfig.arguments,
+          useEstimatedEnergy: PROVIDERS_FORCE_FEE_LIMIT_ESTIMATION.includes(this.type)
+        });
+      }
 
       return transactionHash!;
     } catch (err) {
@@ -127,7 +142,7 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
 
   public async encode(
     options: MarkRequired<EncodeTransactionOptions, 'receiverAddress'>
-  ): Promise<TronTransactionConfig> {
+  ): Promise<TronTxConfig> {
     await this.checkFromAddress(options.fromAddress, true);
     await this.checkReceiverAddress(options.receiverAddress, true);
 
@@ -178,5 +193,9 @@ export abstract class TronCrossChainTrade extends CrossChainTrade<TronTransactio
 
   public authWallet(): Promise<string> {
     throw new RubicSdkError('Method not implemented.');
+  }
+
+  private isTransferConfig(txConfig: TronTxConfig): txConfig is TransferTransactionInterface {
+    return 'depositAddress' in txConfig && 'amountToSend' in txConfig;
   }
 }

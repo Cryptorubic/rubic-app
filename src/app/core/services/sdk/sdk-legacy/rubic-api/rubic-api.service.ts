@@ -68,6 +68,13 @@ import {
   isOmnistonOrderExpiredError
 } from '@core/errors/models/common/omniston-order-expired.error';
 
+const LANDING_HOSTNAMES = [
+  'rubic.exchange',
+  'dev.rubic.exchange',
+  'dev2.rubic.exchange',
+  'stage.rubic.exchange'
+];
+
 @Injectable({
   providedIn: 'root'
 })
@@ -101,6 +108,39 @@ export class RubicApiService {
     @Inject(WA_NAVIGATOR) private readonly navigator: Navigator,
     @Inject(WA_WINDOW) private readonly window: Window
   ) {}
+
+  /**
+   * Referrer sent to rubic-api:
+   * - 'rubic.app' when the app is opened directly;
+   * - 'rubic.landing' when embedded as an iframe on the rubic landing (prod, dev, dev2, stage);
+   * - 'rubic.iframe' when embedded as an iframe anywhere else.
+   */
+  private get apiReferrer(): string {
+    if (this._apiReferrer === null) {
+      this._apiReferrer = this.detectApiReferrer();
+    }
+    return this._apiReferrer;
+  }
+
+  private _apiReferrer: string | null = null;
+
+  private detectApiReferrer(): string {
+    if (this.window.self === this.window.top) {
+      return 'rubic.app';
+    }
+    try {
+      const parentUrl = this.window.location.ancestorOrigins?.[0] || this.window.document.referrer;
+      return LANDING_HOSTNAMES.includes(new URL(parentUrl).hostname)
+        ? 'rubic.landing'
+        : 'rubic.iframe';
+    } catch {
+      return 'rubic.iframe';
+    }
+  }
+
+  private withReferrer<T extends object>(body: T): T & { referrer: string } {
+    return { ...body, referrer: this.apiReferrer };
+  }
 
   public setSocket(): void {
     const ioClient = io(this.apiUrl, {
@@ -138,10 +178,10 @@ export class RubicApiService {
   }
 
   public calculateAsync(params: WsQuoteRequestInterface, attempt = 0): void {
-    this.latestQuoteParams = params;
+    this.latestQuoteParams = this.withReferrer(params);
     if (attempt > 2) return;
     if (this.client?.connected) {
-      this.client.emit('calculate', params);
+      this.client.emit('calculate', this.latestQuoteParams);
     } else {
       const repeatInterval = 3_000;
       setTimeout(() => {
@@ -162,7 +202,7 @@ export class RubicApiService {
       return await firstValueFrom(
         this.sdkLegacyService.httpClient.post<QuoteAllInterface>(
           `${this.apiUrl}/api/routes/quoteAll`,
-          body
+          this.withReferrer(body)
         )
       );
     } catch (err: RubicAny) {
@@ -183,7 +223,7 @@ export class RubicApiService {
       const result = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<
           SwapResponseInterface<T> | SwapErrorResponseInterface
-        >(`${this.apiUrl}/api/routes/swap`, body)
+        >(`${this.apiUrl}/api/routes/swap`, this.withReferrer(body))
       );
       if ('error' in result) {
         throw this.getApiError(result);
@@ -207,7 +247,7 @@ export class RubicApiService {
       const result = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<
           SwapResponseInterface<T> | SwapErrorResponseInterface
-        >(`${this.apiUrl}/api/routes/swapDepositTrade`, body)
+        >(`${this.apiUrl}/api/routes/swapDepositTrade`, this.withReferrer(body))
       );
       if ('error' in result) {
         throw this.getApiError(result);
@@ -231,7 +271,7 @@ export class RubicApiService {
       const result = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<
           SwapResponseInterface<T> | SwapErrorResponseInterface
-        >(`${this.apiUrl}/api/routes/swapPrivateTrade`, body)
+        >(`${this.apiUrl}/api/routes/swapPrivateTrade`, this.withReferrer(body))
       );
       if ('error' in result) {
         throw this.getApiError(result);
@@ -252,7 +292,7 @@ export class RubicApiService {
     return firstValueFrom(
       this.sdkLegacyService.httpClient.post<QuoteAllInterface>(
         `${this.apiUrl}/api/routes/quoteAll`,
-        body
+        this.withReferrer(body)
       )
     );
   }
@@ -262,7 +302,7 @@ export class RubicApiService {
       const resp = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<QuoteResponseInterface>(
           `${this.apiUrl}/api/routes/quoteBest`,
-          body
+          this.withReferrer(body)
         )
       );
 
@@ -291,7 +331,7 @@ export class RubicApiService {
       const result = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<QuoteResponseInterface>(
           `${this.apiUrl}/api/routes/quoteBest`,
-          body
+          this.withReferrer(body)
         )
       );
       // if ('error' in result) {
@@ -316,7 +356,7 @@ export class RubicApiService {
       const result = await firstValueFrom(
         this.sdkLegacyService.httpClient.post<
           SwapResponseInterface<T> | SwapErrorResponseInterface
-        >(`${this.apiUrl}/api/routes/swapBest`, body)
+        >(`${this.apiUrl}/api/routes/swapBest`, this.withReferrer(body))
       );
       if ('error' in result) {
         throw this.getApiError(result);
