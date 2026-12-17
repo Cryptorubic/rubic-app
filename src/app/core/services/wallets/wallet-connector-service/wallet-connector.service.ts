@@ -217,6 +217,43 @@ export class WalletConnectorService {
     return this.provider?.deactivate();
   }
 
+  /**
+   * Chain types with accounts in current connection.
+   * Multichain wallets (e.g. WalletConnect EVM + TON) return several, others only the active one.
+   */
+  public get connectedChainTypes(): ChainType[] {
+    if (!this.provider?.address) {
+      return [];
+    }
+    if (isSupportsManyChainTypes(this.provider)) {
+      return this.provider.supportedChainTypes;
+    }
+    return this.chainType ? [this.chainType] : [];
+  }
+
+  /**
+   * @returns connected account address for chain type, not only for the active one.
+   */
+  public getAddressForChainType(chainType: ChainType): string | null {
+    if (!this.provider?.address || !chainType) {
+      return null;
+    }
+    if (isSupportsManyChainTypes(this.provider)) {
+      return this.provider.getAddressByChainType(chainType);
+    }
+    return chainType === this.chainType ? this.address : null;
+  }
+
+  public getConnectedAddresses(): Partial<Record<ChainType, string>> {
+    return this.connectedChainTypes.reduce<Partial<Record<ChainType, string>>>((acc, chainType) => {
+      const address = this.getAddressForChainType(chainType);
+      if (address) {
+        acc[chainType] = address;
+      }
+      return acc;
+    }, {});
+  }
+
   public getBlockchainsBasedOnWallet(): BlockchainName[] {
     if (this.chainType === CHAIN_TYPE.EVM) {
       return Object.values(EVM_BLOCKCHAIN_NAME);

@@ -36,14 +36,13 @@ export class CustomTokenService {
         switchMap(async confirm => {
           if (confirm) {
             try {
-              if (
-                this.authService.userAddress &&
-                this.authService.userChainType ===
-                  BlockchainsInfo.getChainType(customToken.blockchain)
-              ) {
+              const userAddress = this.authService.getAddressForChainType(
+                BlockchainsInfo.getChainType(customToken.blockchain)
+              );
+              if (userAddress) {
                 const tokenBalance = await this.sdkLegacyService.adaptersFactoryService
                   .getAdapter(customToken.blockchain as RubicAny)
-                  .getBalance(this.authService.userAddress, customToken.address);
+                  .getBalance(userAddress, customToken.address);
                 return {
                   ...customToken,
                   amount: Token.fromWei(tokenBalance, customToken.decimals)

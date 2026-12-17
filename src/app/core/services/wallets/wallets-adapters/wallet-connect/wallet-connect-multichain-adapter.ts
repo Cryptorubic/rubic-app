@@ -243,17 +243,41 @@ export class WalletConnectMultichainAdapter
     });
   }
 
+  public getAddressByChainType(chainType: ChainType): string | null {
+    if (!this.isEnabled) {
+      return null;
+    }
+    if (chainType === this.activeChainType) {
+      return this.selectedAddress ?? null;
+    }
+    if (chainType === CHAIN_TYPE.TON) {
+      return this.getTonFriendlyAddress();
+    }
+    if (chainType === CHAIN_TYPE.EVM) {
+      return this.getAccountAddress(EVM_NAMESPACE, `${EVM_NAMESPACE}:${this.evmChainId}`);
+    }
+    return null;
+  }
+
+  private getTonFriendlyAddress(): string | null {
+    const tonAccount = this.getAccountAddress(TON_NAMESPACE);
+    if (!tonAccount) {
+      return null;
+    }
+    try {
+      return Address.parse(tonAccount).toString({ bounceable: false, urlSafe: true });
+    } catch {
+      return null;
+    }
+  }
+
   private applyChainType(chainType: ChainType): void {
     this.activeChainType = chainType;
 
     if (chainType === CHAIN_TYPE.TON) {
-      const tonAccount = this.getAccountAddress(TON_NAMESPACE);
       this.wallet = this.tonWallet;
       this.selectedChain = BLOCKCHAIN_NAME.TON;
-      this.selectedAddress = Address.parse(tonAccount).toString({
-        bounceable: false,
-        urlSafe: true
-      });
+      this.selectedAddress = this.getTonFriendlyAddress();
     } else {
       this.wallet = this.evmWallet;
       this.selectedChain =

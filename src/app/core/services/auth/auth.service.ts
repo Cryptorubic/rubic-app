@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, combineLatest, distinctUntilChanged, map, Observable } from 'rxjs';
 import { ErrorsService } from 'src/app/core/errors/errors.service';
 import { WalletConnectorService } from 'src/app/core/services/wallets/wallet-connector-service/wallet-connector.service';
 import { HeaderStore } from '../../header/services/header.store';
@@ -8,6 +8,18 @@ import { WALLET_NAME } from '@core/wallets-modal/components/wallets-modal/models
 import { compareAddresses } from '@shared/utils/utils';
 import { GoogleTagManagerService } from '@core/services/google-tag-manager/google-tag-manager.service';
 import { ChainType } from '@cryptorubic/core';
+
+function isEqualAddresses(
+  prev: Partial<Record<ChainType, string>>,
+  next: Partial<Record<ChainType, string>>
+): boolean {
+  const prevKeys = Object.keys(prev) as ChainType[];
+  const nextKeys = Object.keys(next) as ChainType[];
+  return (
+    prevKeys.length === nextKeys.length &&
+    prevKeys.every(chainType => compareAddresses(prev[chainType], next[chainType]))
+  );
+}
 
 /**
  * Service that provides methods for working with authentication and user interaction.
@@ -30,6 +42,19 @@ export class AuthService {
 
   get userChainType(): ChainType {
     return this.user?.chainType;
+  }
+
+  public readonly connectedAddresses$: Observable<Partial<Record<ChainType, string>>> =
+    combineLatest([this.currentUser$, this.walletConnectorService.addressChange$]).pipe(
+      map(([user]) => (user?.address ? this.walletConnectorService.getConnectedAddresses() : {})),
+      distinctUntilChanged(isEqualAddresses)
+    );
+
+  public getAddressForChainType(chainType: ChainType): string | null {
+    if (!this.userAddress) {
+      return null;
+    }
+    return this.walletConnectorService.getAddressForChainType(chainType);
   }
 
   constructor(

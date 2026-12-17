@@ -33,7 +33,7 @@ import { BackendBalanceToken } from '@core/services/backend/tokens-api/models/to
 import { Token } from '@shared/models/tokens/token';
 import { BalanceToken } from '@shared/models/tokens/balance-token';
 import { sorterByTokenRank } from '@features/trade/components/assets-selector/services/tokens-list-service/utils/sorters';
-import { compareAddresses, compareTokens } from '@shared/utils/utils';
+import { compareTokens } from '@shared/utils/utils';
 import { distinctObjectUntilChanged } from '@shared/utils/distinct-object-until-changed';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
 import { AuthService } from '@core/services/auth/auth.service';
@@ -79,8 +79,9 @@ export class TokensBalanceService {
     return null;
   }
 
-  private get userAddress(): string | undefined {
-    return this.authService.userAddress;
+  private getUserAddressForBlockchain(blockchain: BlockchainName): string | null {
+    const chainType = getChainTypeSafe(blockchain);
+    return chainType ? this.authService.getAddressForChainType(chainType) : null;
   }
 
   public async waitForBalanceChangeAndCall<T>(
@@ -97,7 +98,10 @@ export class TokensBalanceService {
       const blockchainAdapter = this.sdkLegacyService.adaptersFactoryService.getAdapter(
         token.blockchain as RubicAny
       );
-      const balanceInWei = await blockchainAdapter.getBalance(this.userAddress, token.address);
+      const balanceInWei = await blockchainAdapter.getBalance(
+        this.getUserAddressForBlockchain(token.blockchain),
+        token.address
+      );
 
       if (balanceInWei.eq(prevBalanceWei)) {
         if (retryCount <= maxRetries) {
@@ -126,14 +130,12 @@ export class TokensBalanceService {
     },
     maxRetries: number = 0
   ): Promise<BigNumber> {
-    if (!this.userAddress) return new BigNumber(NaN);
     if (!token.blockchain) return new BigNumber(NaN);
+    const userAddress = this.getUserAddressForBlockchain(token.blockchain);
+    if (!userAddress) return new BigNumber(NaN);
 
     const chainType = BlockchainsInfo.getChainType(token.blockchain);
-    const isAddressCorrectValue = await Web3Pure.isAddressCorrect(
-      token.blockchain,
-      this.userAddress
-    );
+    const isAddressCorrectValue = await Web3Pure.isAddressCorrect(token.blockchain, userAddress);
 
     if (
       !chainType ||
@@ -153,7 +155,7 @@ export class TokensBalanceService {
         token.blockchain as RubicAny
       );
       const balanceInWei = await lastValueFrom(
-        defer(() => blockchainAdapter.getBalance(this.userAddress, token.address)).pipe(
+        defer(() => blockchainAdapter.getBalance(userAddress, token.address)).pipe(
           retry({
             count: maxRetries,
             delay: (error, retryCount) => {
@@ -298,7 +300,7 @@ export class TokensBalanceService {
   ): Promise<BalanceToken[]> {
     const chainTokensMap: Partial<Record<BlockchainName, Token[]>> = {};
     tokens.forEach(token => {
-      if (this.authService.userChainType === getChainTypeSafe(token.blockchain)) {
+      if (this.getUserAddressForBlockchain(token.blockchain)) {
         if (!chainTokensMap[token.blockchain]) {
           chainTokensMap[token.blockchain] = [];
         }
@@ -323,7 +325,7 @@ export class TokensBalanceService {
           }
           const tokensAddresses = chainTokens.map(token => token.address);
           return adapter
-            .getTokensBalances(this.authService.userAddress, tokensAddresses)
+            .getTokensBalances(this.getUserAddressForBlockchain(chain), tokensAddresses)
             .catch(() => tokensAddresses.map(() => new BigNumber(NaN)))
             .then(balances => {
               const tokensWithBalances = chainTokens.map((token, idx) => ({
@@ -357,6 +359,10 @@ export class TokensBalanceService {
       (chain: BlockchainName) => chainType === getChainTypeSafe(chain)
     );
 
+    if (!resultChains.length) {
+      return;
+    }
+
     return new Promise(resolve => {
       resultChains.forEach((chain, index) => {
         const adapter = this.sdkLegacyService.adaptersFactoryService.getAdapter(chain as RubicAny);
@@ -382,7 +388,7 @@ export class TokensBalanceService {
               this.tokensStore.addBlockchainBalanceTokens(chain, tokensWithNotNullBalance);
               this.tokensStore.tokens[chain]._balanceLoading$.next(false);
 
-              if (chains.length === index + 1) {
+              if (resultChains.length === index + 1) {
                 resolve();
               }
             });
@@ -441,34 +447,40 @@ export class TokensBalanceService {
   }
 
   public subscribeOnWallet(): void {
-    this.authService.currentUser$
+    this.authService.connectedAddresses$
       .pipe(
-        distinctUntilChanged((oldValue, newValue) =>
-          compareAddresses(oldValue?.address, newValue?.address)
-        ),
         combineLatestWith(
           this.configService.balanceNetworks$.pipe(first(el => Boolean(el?.length)))
         )
       )
-      .subscribe(([user, balanceNetworks]) => {
-        if (user?.address) {
-          this.collectionsFacade.allTokens.setBalanceLoading(true);
-          this.tokensStore.clearAllBalances();
-          Promise.all([
-            this.fetchT1Balances(user.address, user.chainType, balanceNetworks),
-            this.fetchT2Balances(user.address, user.chainType, balanceNetworks)
-          ]).then(([successT1request]) => {
-            if (!successT1request) {
-              this.fetchListBalances(user.address, user.chainType, balanceNetworks).then(() => {
-                this.collectionsFacade.allTokens.setBalanceLoading(false);
-              });
-            }
-            this.collectionsFacade.allTokens.setBalanceLoading(false);
-          });
-        } else {
-          this.tokensStore.clearAllBalances();
+      .subscribe(([addresses, balanceNetworks]) => {
+        const entries = Object.entries(addresses) as [ChainType, string][];
+        this.tokensStore.clearAllBalances();
+        if (!entries.length) {
+          return;
         }
+
+        this.collectionsFacade.allTokens.setBalanceLoading(true);
+        Promise.all(
+          entries.map(([chainType, address]) =>
+            this.fetchChainTypeBalances(address, chainType, balanceNetworks)
+          )
+        ).finally(() => this.collectionsFacade.allTokens.setBalanceLoading(false));
       });
+  }
+
+  private async fetchChainTypeBalances(
+    address: string,
+    chainType: ChainType,
+    balanceNetworks: BlockchainName[]
+  ): Promise<void> {
+    const [successT1request] = await Promise.all([
+      this.fetchT1Balances(address, chainType, balanceNetworks),
+      this.fetchT2Balances(address, chainType, balanceNetworks)
+    ]);
+    if (!successT1request) {
+      await this.fetchListBalances(address, chainType, balanceNetworks);
+    }
   }
 
   private pollFormTokenBalance(): void {

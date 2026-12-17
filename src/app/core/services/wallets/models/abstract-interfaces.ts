@@ -12,6 +12,7 @@ export interface SupportsManyChains<ChainParams> {
 export interface SupportsManyChainTypes {
   readonly supportedChainTypes: ChainType[];
   switchChainType: (chainType: ChainType) => Promise<void | never>;
+  getAddressByChainType: (chainType: ChainType) => string | null;
 }
 
 export function isSupportsManyChainTypes(adapter: unknown): adapter is SupportsManyChainTypes {

@@ -85,11 +85,12 @@ export class TokensRegistryService {
     const blockchainAdapter = this.sdkLegacyService.adaptersFactoryService.getAdapter(
       blockchain as EvmBlockchainName
     );
-    const chainType = BlockchainsInfo.getChainType(blockchain);
-    const balance$ =
-      this.authService.userAddress && this.authService.userChainType === chainType
-        ? from(blockchainAdapter.getBalance(this.authService.userAddress, address))
-        : of(null);
+    const userAddress = this.authService.getAddressForChainType(
+      BlockchainsInfo.getChainType(blockchain)
+    );
+    const balance$ = userAddress
+      ? from(blockchainAdapter.getBalance(userAddress, address))
+      : of(null);
     const token$ = this.sdkLegacyService.tokenService.createToken({ blockchain, address });
 
     return forkJoin([token$, balance$]).pipe(
