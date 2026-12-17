@@ -7,7 +7,8 @@ export interface CrossChainTxStatusConfig {
     | 'FAIL'
     | 'READY_TO_CLAIM'
     | 'SUCCESS'
-    | 'NOT_FOUND';
+    | 'NOT_FOUND'
+    | 'KYC_REQUIRED';
 
   destinationTxHash: string | null;
 
