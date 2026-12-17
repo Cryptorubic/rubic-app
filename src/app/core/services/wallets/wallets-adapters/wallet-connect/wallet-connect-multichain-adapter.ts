@@ -352,6 +352,7 @@ export class WalletConnectMultichainAdapter
         networks: [mainnet, ton],
         universalProvider: this.provider,
         manualWCControl: true,
+        allowUnsupportedChain: true,
         themeMode: 'dark',
         features: {
           analytics: false,
