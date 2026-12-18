@@ -7,7 +7,7 @@ import { TokensCollectionsFacadeService } from '@core/services/tokens/tokens-col
 import { SwapFormInput } from '@features/trade/models/swap-form-controls';
 import { combineLatest, Observable } from 'rxjs';
 import { AvailableTokenAmount } from '@shared/models/tokens/available-token-amount';
-import { map, tap } from 'rxjs/operators';
+import { map } from 'rxjs/operators';
 import { BalanceToken } from '@shared/models/tokens/balance-token';
 import { compareAddresses, compareTokens } from '@shared/utils/utils';
 import BigNumber from 'bignumber.js';
@@ -15,7 +15,6 @@ import {
   sorterByBalance,
   sorterByChain
 } from '@features/trade/components/assets-selector/services/tokens-list-service/utils/sorters';
-import { TokensBalanceService } from '@app/core/services/tokens/tokens-balance.service';
 import { distinctObjectUntilChanged } from '@app/shared/utils/distinct-object-until-changed';
 import { FormsTogglerService } from '@features/trade/services/forms-toggler/forms-toggler.service';
 import { TransferTokensService } from '@core/services/tokens/transfer-tokens.service';
@@ -27,8 +26,6 @@ import { getTokenKey } from '@app/features/privacy/providers/privacycash/service
 })
 export class TokensBuilderService {
   private readonly tokensCollectionsFacade = inject(TokensCollectionsFacadeService);
-
-  private readonly balanceService = inject(TokensBalanceService);
 
   private readonly formsTogglerService = inject(FormsTogglerService);
 
@@ -62,20 +59,15 @@ export class TokensBuilderService {
     type: AssetListType,
     query: string,
     direction: 'from' | 'to',
-    inputValue: Partial<SwapFormInput>,
-    fetchBalances: boolean
+    inputValue: Partial<SwapFormInput>
+    // fetchBalances: boolean
   ): Observable<AvailableTokenAmount[]> {
     if (this.formsTogglerService.isTransferMode) {
-      return this.getTransferTokensList(type, query, fetchBalances);
+      return this.getTransferTokensList(type, query);
     }
 
     return this.getTokensBasedOnType(type).tokens$.pipe(
       distinctObjectUntilChanged(),
-      tap((tokens: BalanceToken[]) => {
-        if (fetchBalances) {
-          this.balanceService.fetchDifferentChainsBalances(tokens, false);
-        }
-      }),
       map((tokens: BalanceToken[]) => {
         const mappedTokens = tokens.map(token => {
           const oppositeToken = direction === 'from' ? inputValue.toToken : inputValue.fromToken;
@@ -113,8 +105,8 @@ export class TokensBuilderService {
 
   private getTransferTokensList(
     type: AssetListType,
-    query: string,
-    fetchBalances: boolean
+    query: string
+    // fetchBalances: boolean
   ): Observable<AvailableTokenAmount[]> {
     return combineLatest([
       this.transferTokensService.transferTokens$,
@@ -129,11 +121,6 @@ export class TokensBuilderService {
         })
       ),
       distinctObjectUntilChanged(),
-      tap((tokens: BalanceToken[]) => {
-        if (fetchBalances) {
-          this.balanceService.fetchDifferentChainsBalances(tokens, false);
-        }
-      }),
       map((tokens: BalanceToken[]) => {
         let filteredTokens = tokens;
 

@@ -41,7 +41,6 @@ export abstract class CommonUtilityStore {
 
   public readonly tokens$ = this.refs$.pipe(
     combineLatestWith(this.tokensStore.allTokensMap$),
-    debounceTime(10),
     map(([refs, allTokensMap]) => {
       const tokens = refs.map(ref => allTokensMap.get(getTokenKey(ref))).filter(Boolean);
       const searchQuery = this._searchQuery$.value;

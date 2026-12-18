@@ -1,12 +1,12 @@
 import { BehaviorSubject } from 'rxjs';
-import { AssetListType, UtilityAssetType } from '@features/trade/models/asset';
+import { AssetListType } from '@features/trade/models/asset';
 import { debounceTime } from 'rxjs/operators';
 import { BlockchainsInfo } from '@cryptorubic/core';
-import { CommonUtilityStore } from '@core/services/tokens/models/common-utility-store';
 import { inject, Injectable } from '@angular/core';
 import { NewTokensStoreService } from '@core/services/tokens/new-tokens-store.service';
 import { TokensCollectionsFacadeService } from '@core/services/tokens/tokens-collections-facade.service';
 import { FormsTogglerService } from '@features/trade/services/forms-toggler/forms-toggler.service';
+import { SearchQueryHooks } from './models/tokens-query-models';
 
 @Injectable({
   providedIn: 'root'
@@ -23,13 +23,13 @@ export class TokensQueryService {
     query: string;
   } | null>(null);
 
-  public readonly tokenQuery$ = this._tokenQuery$.asObservable().pipe(debounceTime(10));
+  public readonly tokenQuery$ = this._tokenQuery$.asObservable().pipe(debounceTime(300));
 
   public buildSearchedList(query: string, assetListType: AssetListType): void {
     this._tokenQuery$.next({ listType: assetListType, query });
   }
 
-  public subscribeOnQuery(): void {
+  public subscribeOnQuery(hooks: SearchQueryHooks): void {
     this.tokenQuery$.subscribe(object => {
       if (!object) {
         return;
@@ -40,16 +40,17 @@ export class TokensQueryService {
         if (this.formsTogglerService.isTransferMode) {
           this.tokensStore.setQuery(listType, query);
         } else {
-          this.tokensStore.setQueryAndFetch(listType, query);
+          this.tokensStore.setQueryAndFetch(listType, query, hooks);
         }
       } else {
-        const utilityMap: Record<UtilityAssetType, CommonUtilityStore> = {
-          allChains: this.tokensCollections.allTokens,
-          favorite: this.tokensCollections.favorite
-        };
-
-        const store = utilityMap[listType as UtilityAssetType];
-        store.setQuery(query);
+        switch (listType) {
+          case 'allChains':
+            this.tokensCollections.allTokens.setQueryAndFetch(query, hooks);
+            break;
+          case 'favorite':
+            this.tokensCollections.favorite.setQuery(query);
+            break;
+        }
       }
     });
   }
