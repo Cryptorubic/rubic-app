@@ -30,6 +30,7 @@ import {
   TokenKey
 } from '@app/features/privacy/providers/privacycash/services/common/token-facades/utils/get-minimal-tokens-by-chain';
 import { filterBlockedTokens, isBlockedToken } from '@shared/utils/is-blocked-token';
+import { SearchQueryHooks } from './models/tokens-query-models';
 
 @Injectable({
   providedIn: 'root'
@@ -229,21 +230,28 @@ export class NewTokensStoreService {
     this.tokens[blockchain]._searchQuery$.next(query);
   }
 
-  public setQueryAndFetch(blockchain: BlockchainName, query: string): void {
+  public setQueryAndFetch(
+    blockchain: BlockchainName,
+    query: string,
+    hooks: SearchQueryHooks
+  ): void {
     this.tokens[blockchain]._searchQuery$.next(query);
     if (query.length >= 2) {
-      this.fetchQueryTokens(query, blockchain);
+      this.fetchQueryTokens(query, blockchain, hooks);
     }
   }
 
-  private fetchQueryTokens(query: string, blockchain: BlockchainName): void {
+  private fetchQueryTokens(
+    query: string,
+    blockchain: BlockchainName,
+    hooks: SearchQueryHooks
+  ): void {
     const tokensObject = this.tokens[blockchain];
 
     tokensObject._pageLoading$.next(true);
     this.apiService
       .fetchQueryTokens({ query, blockchain })
       .pipe(
-        map(tokens => filterBlockedTokens(tokens)),
         switchMap(tokens =>
           tokens?.length ? of(tokens) : this.fetchCustomToken(query, blockchain)
         ),
@@ -268,6 +276,7 @@ export class NewTokensStoreService {
             }
           );
 
+          hooks.onQueryTokensFetched?.(tokens);
           tokensObject._pageLoading$.next(false);
         })
       )
