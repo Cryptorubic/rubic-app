@@ -5,7 +5,6 @@ import {
   PriceTokenAmount,
   QuoteRequestInterface,
   QuoteResponseInterface,
-  SwapPrivateRequestInterface,
   SwapRequestInterface
 } from '@cryptorubic/core';
 import BigNumber from 'bignumber.js';
@@ -34,6 +33,10 @@ import {
 import { HttpClient } from '@angular/common/http';
 import { RubicApiService } from '@app/core/services/sdk/sdk-legacy/rubic-api/rubic-api.service';
 import { RubicAny } from '@app/shared/models/utility-types/rubic-any';
+import {
+  sanitizePrivateSwapBody,
+  sanitizeSwapBody
+} from '../../../../common/utils/sanitize-swap-request';
 
 /**
  * Abstract class for all cross-chain providers' trades.
@@ -378,7 +381,8 @@ export abstract class CrossChainTrade<T = unknown> {
     body: SwapRequestInterface | TransferSwapRequestInterface
   ): Promise<SwapResponseInterface<Data>> {
     try {
-      const res = await this.rubicApiService.fetchSwapData<Data>(body);
+      const sanitizedBody = sanitizeSwapBody(body);
+      const res = await this.rubicApiService.fetchSwapData<Data>(sanitizedBody);
       this.lastSwapResponse = res as RubicAny;
       return res;
     } catch (err) {
@@ -394,7 +398,8 @@ export abstract class CrossChainTrade<T = unknown> {
     body: TransferSwapRequestInterface
   ): Promise<SwapResponseInterface<Data>> {
     try {
-      const res = await this.rubicApiService.fetchSwapDepositData<Data>(body);
+      const sanitizedBody = sanitizeSwapBody(body);
+      const res = await this.rubicApiService.fetchSwapDepositData<Data>(sanitizedBody);
       this.lastSwapResponse = res as RubicAny;
       return res;
     } catch (err) {
@@ -410,9 +415,8 @@ export abstract class CrossChainTrade<T = unknown> {
     body: TransferSwapRequestInterface
   ): Promise<SwapResponseInterface<Data>> {
     try {
-      const res = await this.rubicApiService.fetchSwapPrivateTrade<Data>(
-        body as SwapPrivateRequestInterface
-      );
+      const sanitizedBody = sanitizePrivateSwapBody(body);
+      const res = await this.rubicApiService.fetchSwapPrivateTrade<Data>(sanitizedBody);
       this.lastSwapResponse = res as RubicAny;
       return res;
     } catch (err) {
@@ -427,8 +431,9 @@ export abstract class CrossChainTrade<T = unknown> {
   private async refetchTrade<Data>(
     body: SwapRequestInterface | TransferSwapRequestInterface
   ): Promise<SwapResponseInterface<Data>> {
+    const sanitizedBody = sanitizeSwapBody(body);
     const res = await this.rubicApiService.fetchBestSwapData<Data>({
-      ...body,
+      ...sanitizedBody,
       preferredProvider: this.type
     });
     this.lastSwapResponse = res as RubicAny;
