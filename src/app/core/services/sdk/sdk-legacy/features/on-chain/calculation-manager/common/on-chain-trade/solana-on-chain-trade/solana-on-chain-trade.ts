@@ -1,6 +1,7 @@
 import {
   ErrorInterface,
   PriceTokenAmount,
+  SOLANA_TRANSACTION_VERSION,
   SolanaBlockchainName,
   SwapRequestInterface
 } from '@cryptorubic/core';
@@ -23,6 +24,7 @@ import {
 } from '@cryptorubic/web3';
 import { SdkLegacyService } from '@app/core/services/sdk/sdk-legacy/sdk-legacy.service';
 import { RubicApiService } from '@app/core/services/sdk/sdk-legacy/rubic-api/rubic-api.service';
+import { isSolanaV1Wallet } from '@core/services/wallets/wallets-adapters/solana/models/solana-v1-wallet';
 
 export abstract class SolanaOnChainTrade extends OnChainTrade {
   protected lastTransactionConfig: { data: string; warnings: ErrorInterface[] } | null = null;
@@ -187,7 +189,10 @@ export abstract class SolanaOnChainTrade extends OnChainTrade {
       ...this.apiQuote,
       fromAddress: this.walletAddress,
       receiver: options?.receiverAddress || this.walletAddress,
-      id: this.apiResponse.id
+      id: this.apiResponse.id,
+      solanaTransactionVersion: isSolanaV1Wallet(this.chainAdapter.signer.wallet)
+        ? SOLANA_TRANSACTION_VERSION.V1
+        : SOLANA_TRANSACTION_VERSION.V0
     };
     const swapData = await this.fetchSwapData<EvmTransactionConfig>(swapRequestData);
 

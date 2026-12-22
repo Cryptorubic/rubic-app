@@ -9,6 +9,7 @@ import {
   filter,
   map,
   pairwise,
+  skip,
   startWith,
   switchMap,
   tap
@@ -16,6 +17,8 @@ import {
 import { SwapsStateService } from '@features/trade/services/swaps-state/swaps-state.service';
 import { CrossChainService } from '@features/trade/services/cross-chain/cross-chain.service';
 import { OnChainService } from '@features/trade/services/on-chain/on-chain.service';
+import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
+import { getSolanaTransactionVersion } from '@core/services/wallets/wallets-adapters/solana/utils/get-solana-transaction-version';
 import { SelectedTrade } from '@features/trade/models/selected-trade';
 import { ErrorsService } from '@core/errors/errors.service';
 import { AuthService } from '@core/services/auth/auth.service';
@@ -124,6 +127,7 @@ export class SwapsControllerService {
     private readonly onChainApiService: OnChainApiService,
     private readonly rubicApiService: RubicApiService,
     private readonly turnstileService: TurnstileService,
+    private readonly walletConnectorService: WalletConnectorService,
     // private readonly trustlineService: TrustlineService,
     @Inject(WA_WINDOW) private readonly window: Window
   ) {
@@ -134,6 +138,7 @@ export class SwapsControllerService {
     this.subscribeOnCcrSettings();
     this.subscribeOnOnchainSettings();
     this.subscribeOnSwapFormFilled();
+    this.subscribeOnSolanaTransactionVersionChanges();
 
     this.addSentryEvent();
   }
@@ -158,6 +163,23 @@ export class SwapsControllerService {
       this.swapsStateService.clearProviders(false);
       this.startRecalculation(true);
     });
+  }
+
+  private subscribeOnSolanaTransactionVersionChanges(): void {
+    this.walletConnectorService.addressChange$
+      .pipe(
+        map(() => getSolanaTransactionVersion(this.walletConnectorService.provider)),
+        distinctUntilChanged(),
+        skip(1),
+        filter(() => {
+          const { fromToken, toToken } = this.swapFormService.inputValue;
+          return (
+            fromToken?.blockchain === BLOCKCHAIN_NAME.SOLANA &&
+            toToken?.blockchain === BLOCKCHAIN_NAME.SOLANA
+          );
+        })
+      )
+      .subscribe(() => this.startRecalculation(true));
   }
 
   public startRecalculation(isForced = false): void {

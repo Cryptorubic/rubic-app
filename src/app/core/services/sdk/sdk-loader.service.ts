@@ -6,6 +6,8 @@ import { WalletProvider, WalletProviderCore } from '@cryptorubic/web3';
 import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
 import { createWalletClient, custom } from 'viem';
 import { CHAIN_TYPE } from '@cryptorubic/core';
+import { withStandardSolanaV1Signing } from '@core/services/wallets/wallets-adapters/solana/utils/standard-solana-v1-signing';
+import { INJECTED_SOLANA_STANDARD_NAMES } from '@core/services/wallets/wallets-adapters/solana/utils/get-solana-transaction-version';
 
 @Injectable()
 export class SdkLoaderService {
@@ -32,7 +34,7 @@ export class SdkLoaderService {
         'request' in provider.wallet
           ? createWalletClient({ transport: custom(provider.wallet) })
           : null,
-      [CHAIN_TYPE.SOLANA]: provider.wallet,
+      [CHAIN_TYPE.SOLANA]: this.getSolanaWallet(),
       [CHAIN_TYPE.TON]: provider.wallet,
       [CHAIN_TYPE.BITCOIN]: provider.wallet,
       [CHAIN_TYPE.SUI]: provider.wallet,
@@ -41,5 +43,13 @@ export class SdkLoaderService {
     const core = chainTypeMap?.[chainType as keyof typeof chainTypeMap];
     const walletProviderCore: WalletProviderCore = { address, core };
     this.sdkService.updateWallet(this.walletConnectorService.network, walletProviderCore);
+  }
+
+  private getSolanaWallet(): unknown {
+    const provider = this.walletConnectorService.provider;
+    const standardName = INJECTED_SOLANA_STANDARD_NAMES[provider.walletName];
+    if (!standardName || !provider.wallet) return provider.wallet;
+
+    return withStandardSolanaV1Signing(provider.wallet, standardName, () => provider.address);
   }
 }
