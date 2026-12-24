@@ -9,7 +9,7 @@ import { DepositStep } from '../abstracts/deposit-step';
 import { DepositFormState } from '../../deposit-form-states';
 
 export class TradeStatusStep extends DepositStep {
-  public readonly name: DepositStepName = DEPOSIT_STEP_NAME.TRADE_INFO;
+  public readonly name: DepositStepName = DEPOSIT_STEP_NAME.TRADE_STATUS;
 
   constructor(
     depositStepParams: DepositStepParams,
