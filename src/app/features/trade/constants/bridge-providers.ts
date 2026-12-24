@@ -56,11 +56,29 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
     image: `${imageBasePath}baltex.svg`,
     name: 'Baltex'
   },
+  binance_via_bitxchange: {
+    averageTime: 5,
+    color: 'white',
+    image: `${imageBasePath}binance.png`,
+    name: 'Binance via BitXchange'
+  },
+  bitxchange: {
+    averageTime: 5,
+    color: 'white',
+    image: `${imageBasePath}bitxchange.png`,
+    name: 'BitXchange'
+  },
   bridgers: {
     averageTime: 5,
     color: '#E6F3FF',
     image: `${imageBasePath}bridgers.png`,
     name: 'Bridgers'
+  },
+  bybit_via_bitxchange: {
+    averageTime: 5,
+    color: 'white',
+    image: `${imageBasePath}bybit.jpeg`,
+    name: 'Bybit via BitXchange'
   },
   //CCCCCCCCCCCCCCCCCCCC
   cbridge: {
@@ -512,20 +530,25 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
     image: 'assets/images/icons/coins/wanchain.svg',
     name: 'Wanchain Bridge'
   },
+  whitebit_via_bitxchange: {
+    averageTime: 5,
+    color: 'white',
+    image: `${imageBasePath}whitebit.png`,
+    name: 'WhiteBIT via BitXchange'
+  },
   wormhole: {
     averageTime: 5,
     color: 'white',
     image: `${imageBasePath}wormhole.svg`,
     name: 'Wormhole Mayan'
   },
-
+  //XXXXXXXXXXXXXXXXXX
   xflows: {
     averageTime: 5,
     color: '#1687ee',
     image: `${imageBasePath}xflows.svg`,
     name: 'Xflows'
   },
-  //XXXXXXXXXXXXXXXXXX
   xgram: {
     averageTime: 5,
     color: '#FFFFFF',
