@@ -108,7 +108,7 @@
     "@wallet-standard/app": "^1.1.0",
     "@wallet-standard/base": "^1.1.0",
     "@wallet-standard/features": "^1.1.0",
-    "@walletconnect/ethereum-provider": "^2.13.3",
+    "@walletconnect/ethereum-provider": "2.26.1-canary-1",
     "@zama-fhe/relayer-sdk": "0.4.1",
     "bignumber.js": "9.1.2",
     "bitcoinjs-lib": "^7.0.1",

@@ -8,6 +8,7 @@ import { WALLET_NAME } from '@core/wallets-modal/components/wallets-modal/models
 import { compareAddresses } from '@shared/utils/utils';
 import { GoogleTagManagerService } from '@core/services/google-tag-manager/google-tag-manager.service';
 import { ChainType } from '@cryptorubic/core';
+import { EthereumProvider } from '@walletconnect/ethereum-provider';
 
 /**
  * Service that provides methods for working with authentication and user interaction.
@@ -57,6 +58,12 @@ export class AuthService {
    * Checks if storage contains information about user and tries to connect.
    */
   public async loadStorageUser(): Promise<void> {
+    if (EthereumProvider.isHostLaunch()) {
+      this._currentUser$.next(null);
+      this.connectWallet({ walletName: WALLET_NAME.WALLET_CONNECT, hideError: true });
+      return;
+    }
+
     const success = await this.walletConnectorService.setupProvider();
     this._currentUser$.next(null);
     if (!success) {

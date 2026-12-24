@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { ErrorsService } from '@core/errors/errors.service';
 import { AddEvmChainParams } from '@core/services/wallets/models/add-evm-chain-params';
 import { MetamaskWalletAdapter } from '@core/services/wallets/wallets-adapters/evm/metamask-wallet-adapter';
+import { WalletConnectAbstractAdapter } from '@core/services/wallets/wallets-adapters/evm/common/wallet-connect-abstract';
 import { WalletConnectAdapter } from '@core/services/wallets/wallets-adapters/evm/wallet-connect-adapter';
 import { CoinBaseWalletAdapter } from '@core/services/wallets/wallets-adapters/evm/coin-base-wallet-adapter';
 import { StoreService } from '@core/services/store/store.service';
@@ -78,6 +79,12 @@ export class WalletConnectorService {
 
   public get provider(): CommonWalletAdapter {
     return this.privateProvider;
+  }
+
+  public get hostWalletGuideId(): string | null {
+    return this.provider instanceof WalletConnectAbstractAdapter
+      ? this.provider.hostWalletGuideId
+      : null;
   }
 
   public readonly networkChange$ = this.networkChangeSubject$.asObservable();

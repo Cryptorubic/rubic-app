@@ -8527,10 +8527,10 @@
     events "3.3.0"
     uint8arrays "3.1.1"
 
-"@walletconnect/core@2.26.0":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/core/-/core-2.26.0.tgz#89db4174bb9e534c1a708ab7eaccae7ac21b8a94"
-  integrity sha512-lvnqCLEp5Z3DqUFih/FPKbgJHauby5XNAe1clwIf2jYhACFWusRCgUoCK8ULyIopW9FIAqF87ldw/V0Z9v5GAQ==
+"@walletconnect/core@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/core/-/core-2.26.1-canary-1.tgz#4d2e0411c46e14e8f172f8ce6a442d78ed20bf44"
+  integrity sha512-wwmyH/6JXw5/M4iX/WxBMAL8cFecOj0jCpZp3wD5TNdnHcCNc69/YZjjI8GDsYcL16XPw8mwBcZWXwa+x6GHOA==
   dependencies:
     "@walletconnect/heartbeat" "1.2.2"
     "@walletconnect/jsonrpc-provider" "1.0.14"
@@ -8543,8 +8543,8 @@
     "@walletconnect/relay-auth" "1.1.0"
     "@walletconnect/safe-json" "1.0.2"
     "@walletconnect/time" "1.0.2"
-    "@walletconnect/types" "2.26.0"
-    "@walletconnect/utils" "2.26.0"
+    "@walletconnect/types" "2.26.1-canary-1"
+    "@walletconnect/utils" "2.26.1-canary-1"
     "@walletconnect/window-getters" "1.0.1"
     es-toolkit "1.45.1"
     events "3.3.0"
@@ -8557,17 +8557,17 @@
   dependencies:
     tslib "1.14.1"
 
-"@walletconnect/ethereum-provider@^2.13.3":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/ethereum-provider/-/ethereum-provider-2.26.0.tgz#7ddab1231bb5fde8035768b7cd81cfe7fce3631c"
-  integrity sha512-C6Ld+Gv1OurPYvAbFGXRuvthIp4datYqDlmRGjWRWXkkIerijo05vwrH5cGNj9bK93FSfGScqaL2Ig2LvX3QhQ==
+"@walletconnect/ethereum-provider@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/ethereum-provider/-/ethereum-provider-2.26.1-canary-1.tgz#154e7b6fc75a52852176d396990625eb17ca9e37"
+  integrity sha512-42VzrUizhfyV9rs5mEirx6dm7WNJKQbCtd5hf4jzonzhvdChKEiScHEPVE9CcnvXqWhNkMkltYSlLHvqtwLTWw==
   dependencies:
     "@reown/appkit" "1.8.19"
     "@walletconnect/jsonrpc-types" "1.0.4"
     "@walletconnect/keyvaluestorage" "1.1.1"
-    "@walletconnect/types" "2.26.0"
-    "@walletconnect/universal-provider" "2.26.0"
-    "@walletconnect/utils" "2.26.0"
+    "@walletconnect/types" "2.26.1-canary-1"
+    "@walletconnect/universal-provider" "2.26.1-canary-1"
+    "@walletconnect/utils" "2.26.1-canary-1"
     events "3.3.0"
 
 "@walletconnect/events@1.0.1", "@walletconnect/events@^1.0.1":
@@ -8690,17 +8690,17 @@
     "@walletconnect/utils" "2.23.7"
     events "3.3.0"
 
-"@walletconnect/sign-client@2.26.0":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/sign-client/-/sign-client-2.26.0.tgz#414d52eda52013e7020c0ac1aeac576e872929ec"
-  integrity sha512-zu15NhOmGp1o0LsV9t6V1w+DFYx0UdljNLspqXu2L0GDJlU0Nv5Z70gadrbQGHn8tN70aQrrbOxfMCB48GTe8Q==
+"@walletconnect/sign-client@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/sign-client/-/sign-client-2.26.1-canary-1.tgz#c3739f59312d7da4bb4bcd86d7382b6ce4ca5b8c"
+  integrity sha512-wqQOgwXuTlFU8/LWOJHt33mtgYe6wa+y+bjfTwMVsfYeKv0Rs7aZZyqjjvtyodFqvqmNb3cDs02WQcTpkRAnhw==
   dependencies:
-    "@walletconnect/core" "2.26.0"
+    "@walletconnect/core" "2.26.1-canary-1"
     "@walletconnect/jsonrpc-utils" "1.0.8"
     "@walletconnect/logger" "3.0.2"
     "@walletconnect/time" "1.0.2"
-    "@walletconnect/types" "2.26.0"
-    "@walletconnect/utils" "2.26.0"
+    "@walletconnect/types" "2.26.1-canary-1"
+    "@walletconnect/utils" "2.26.1-canary-1"
     events "3.3.0"
 
 "@walletconnect/time@1.0.2", "@walletconnect/time@^1.0.2":
@@ -8722,10 +8722,10 @@
     "@walletconnect/logger" "3.0.2"
     events "3.3.0"
 
-"@walletconnect/types@2.26.0":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/types/-/types-2.26.0.tgz#fa67a76c0010e4b59ef73a8d9a2459fcc2757aee"
-  integrity sha512-XmM6ZFeIvL0oJ+cK8xq8FKk6G9qVXGhXIsWl0lyTZ921Tjvn5eYOd3qIZW34E+8V2alP6uv8c7Fy5GWgz/j7aw==
+"@walletconnect/types@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/types/-/types-2.26.1-canary-1.tgz#4fb8a4b7b7fa849fac6e7fccb438949363790ce4"
+  integrity sha512-pNc56HvmWa/jMA4JfuN3sKmZKTYU3byCjAVABI1jpB9FMmA7nsKvAVVXujGSIqXlnE2xuP6VKg3WwLNhccKoqw==
   dependencies:
     "@walletconnect/events" "1.0.1"
     "@walletconnect/heartbeat" "1.2.2"
@@ -8752,11 +8752,12 @@
     es-toolkit "1.44.0"
     events "3.3.0"
 
-"@walletconnect/universal-provider@2.26.0":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/universal-provider/-/universal-provider-2.26.0.tgz#2cfe0456487c38716a88670bab99ea66680569f2"
-  integrity sha512-Xxap1/U8qNY4k9M+ohV+99n4gUeUeB3iJt60o9RgfHkekbdk16PIp4ayo16pg8hqmam1sNVR6+rR3qL0tuaK3g==
+"@walletconnect/universal-provider@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/universal-provider/-/universal-provider-2.26.1-canary-1.tgz#2f7855c3d2717d971bd11b04b9a4e0febc888538"
+  integrity sha512-/kc2qUECljaUUpXspHuggABOidvSWRmH6WZoXLhnH1+s4N76+8wYA4IgfWvTsl/oovvG7JdIp6zBJEKdR8q0lw==
   dependencies:
+    "@walletconnect/core" "2.26.1-canary-1"
     "@walletconnect/events" "1.0.1"
     "@walletconnect/jsonrpc-http-connection" "1.0.8"
     "@walletconnect/jsonrpc-provider" "1.0.14"
@@ -8764,9 +8765,9 @@
     "@walletconnect/jsonrpc-utils" "1.0.8"
     "@walletconnect/keyvaluestorage" "1.1.1"
     "@walletconnect/logger" "3.0.2"
-    "@walletconnect/sign-client" "2.26.0"
-    "@walletconnect/types" "2.26.0"
-    "@walletconnect/utils" "2.26.0"
+    "@walletconnect/sign-client" "2.26.1-canary-1"
+    "@walletconnect/types" "2.26.1-canary-1"
+    "@walletconnect/utils" "2.26.1-canary-1"
     es-toolkit "1.45.1"
     events "3.3.0"
 
@@ -8795,10 +8796,10 @@
     ox "0.9.3"
     uint8arrays "3.1.1"
 
-"@walletconnect/utils@2.26.0":
-  version "2.26.0"
-  resolved "https://registry.yarnpkg.com/@walletconnect/utils/-/utils-2.26.0.tgz#080d44abcaaf7981b56d586f3569a9f2918df862"
-  integrity sha512-zCpuG8vVvL+vHiX2wE+pChr123prvlQE37lJoHNcRiD2+3RxXFPoHnjJ/zAhN+ivdjK743FHsrP2DRXXqno1fg==
+"@walletconnect/utils@2.26.1-canary-1":
+  version "2.26.1-canary-1"
+  resolved "https://registry.yarnpkg.com/@walletconnect/utils/-/utils-2.26.1-canary-1.tgz#fe1df0d7f015374ede8dd78c56ad22088e85f356"
+  integrity sha512-+4KMkB9HfjVJaKI26neF9rM0PhWjAq+uOwjjKpclpsdEbC8nHFS4RX2QRrXyx1qDuVCK69U/dMlOjhnXPK55sQ==
   dependencies:
     "@msgpack/msgpack" "3.1.3"
     "@noble/ciphers" "1.3.0"
@@ -8811,7 +8812,7 @@
     "@walletconnect/relay-api" "1.0.11"
     "@walletconnect/relay-auth" "1.1.0"
     "@walletconnect/time" "1.0.2"
-    "@walletconnect/types" "2.26.0"
+    "@walletconnect/types" "2.26.1-canary-1"
     "@walletconnect/window-getters" "1.0.1"
     "@walletconnect/window-metadata" "1.0.1"
     blakejs "1.2.1"

@@ -1,5 +1,6 @@
 import { WA_WINDOW } from '@ng-web-apis/common';
 import { inject, Inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { concatMap, forkJoin, from, Observable, of, Subject, Subscription } from 'rxjs';
 import { SwapsFormService } from '@features/trade/services/swaps-form/swaps-form.service';
 import {
@@ -9,6 +10,7 @@ import {
   filter,
   map,
   pairwise,
+  skip,
   startWith,
   switchMap,
   tap
@@ -73,6 +75,7 @@ import { CloudflareSocketManager } from './socket-managers/cloudflare-socket-man
 import { PlatformConfigurationService } from '@core/services/backend/platform-configuration/platform-configuration.service';
 import { DefaultSocketManager } from '@features/trade/services/swaps-controller/socket-managers/default-socket-manager';
 import { SwapMethodOptions } from './models/swap-options';
+import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
 
 const SENTRY_CF_STATUS = {
   hadFilledForm: false,
@@ -82,6 +85,8 @@ const SENTRY_CF_STATUS = {
 @Injectable()
 export class SwapsControllerService {
   private readonly platformConfigService = inject(PlatformConfigurationService);
+
+  private readonly walletConnectorService = inject(WalletConnectorService);
 
   private readonly _calculateTrade$ = new Subject<{
     isForced?: boolean;
@@ -129,6 +134,7 @@ export class SwapsControllerService {
   ) {
     this.subscribeOnSocketStatusChanges();
     this.subscribeOnFormChanges();
+    this.subscribeOnHostWalletChanges();
     this.subscribeOnCalculation();
     this.subscribeOnRefreshServiceCalls();
     this.subscribeOnCcrSettings();
@@ -158,6 +164,18 @@ export class SwapsControllerService {
       this.swapsStateService.clearProviders(false);
       this.startRecalculation(true);
     });
+  }
+
+  private subscribeOnHostWalletChanges(): void {
+    this.walletConnectorService.addressChange$
+      .pipe(
+        // On disconnect address is reset before the adapter becomes inactive.
+        map(address => (address ? this.walletConnectorService.hostWalletGuideId : null)),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.startRecalculation(true));
   }
 
   public startRecalculation(isForced = false): void {

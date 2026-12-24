@@ -13,13 +13,19 @@ import {
   EVM_BLOCKCHAIN_NAME,
   EvmBlockchainName
 } from '@cryptorubic/core';
-import {
-  EthereumProviderOptions,
-  IEthereumProvider
-} from 'node_modules/@walletconnect/ethereum-provider/dist/types/EthereumProvider';
+import { EthereumProviderOptions } from 'node_modules/@walletconnect/ethereum-provider/dist/types/EthereumProvider';
 
-export abstract class WalletConnectAbstractAdapter extends EvmWalletAdapter<IEthereumProvider> {
+export abstract class WalletConnectAbstractAdapter extends EvmWalletAdapter<
+  InstanceType<typeof EthereumProvider>
+> {
   protected providerConfig: EthereumProviderOptions;
+
+  public get hostWalletGuideId(): string | null {
+    if (!this.isActive || !EthereumProvider.isHostLaunch()) {
+      return null;
+    }
+    return this.wallet.session?.sessionProperties?.wallet_guide_id || null;
+  }
 
   protected constructor(
     providerConfig: EthereumProviderOptions,

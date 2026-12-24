@@ -23,8 +23,10 @@ import { firstValueFrom } from 'rxjs';
 import { SessionStorageService } from '@app/core/services/session-storage/session-storage.service';
 import { percentAddress } from './const/fee-type-address-mapping';
 import { isWrapUnwrap } from '@app/shared/utils/is-wrap-unwrap';
-import { BLOCKCHAIN_NAME, PriceToken } from '@cryptorubic/core';
+import { BLOCKCHAIN_NAME, BlockchainsInfo, PriceToken } from '@cryptorubic/core';
 import { TokensFacadeService } from '@core/services/tokens/tokens-facade.service';
+import { WalletConnectorService } from '@core/services/wallets/wallet-connector-service/wallet-connector.service';
+import { walletGuideIntegrators } from './const/wallet-guide-integrators';
 
 @Injectable({ providedIn: 'root' })
 export class ProxyFeeService {
@@ -32,7 +34,8 @@ export class ProxyFeeService {
     private readonly configService: PlatformConfigurationService,
     private readonly httpService: HttpService,
     private readonly sessionStorage: SessionStorageService,
-    private readonly tokensFacade: TokensFacadeService
+    private readonly tokensFacade: TokensFacadeService,
+    private readonly walletConnectorService: WalletConnectorService
   ) {}
 
   public async getIntegratorAddress(
@@ -47,6 +50,9 @@ export class ProxyFeeService {
       if (isWrapUnwrap(fromToken, toToken)) {
         return percentAddress.zeroFee;
       }
+
+      const hostWalletIntegrator = this.getHostWalletIntegrator(fromToken);
+      if (hostWalletIntegrator) return hostWalletIntegrator;
 
       if (fromToken.blockchain === BLOCKCHAIN_NAME.SOLANA)
         return this.getNonEvmIntegratorAddress(fromToken, toToken, referrer);
@@ -96,6 +102,12 @@ export class ProxyFeeService {
       console.error(err);
       return percentAddress.default;
     }
+  }
+
+  private getHostWalletIntegrator(fromToken: PriceToken): string | null {
+    if (!BlockchainsInfo.isEvmBlockchainName(fromToken.blockchain)) return null;
+
+    return walletGuideIntegrators[this.walletConnectorService.hostWalletGuideId] ?? null;
   }
 
   private getOnChainFee(
