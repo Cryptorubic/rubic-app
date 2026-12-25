@@ -296,6 +296,7 @@ export class TokensBalanceService {
     tokens: Token[],
     setBalanceLoading = true
   ): Promise<BalanceToken[]> {
+    console.log('fetchDifferentChainsBalances ==>', { tokens });
     const chainTokensMap: Partial<Record<BlockchainName, Token[]>> = {};
     tokens.forEach(token => {
       if (this.authService.userChainType === getChainTypeSafe(token.blockchain)) {

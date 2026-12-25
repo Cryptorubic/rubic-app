@@ -151,15 +151,14 @@ export class AssetsSelectorPageComponent implements OnInit, OnDestroy {
        * It prevents multiple rpc calls on every selector opening.
        */
       debounceTime(50),
-      switchMap(([type, query, _, __]) =>
-        this.tokensFacade.getTokensList(
-          type,
-          query,
-          this.type,
-          this.formService.inputValue,
-          this.isFirstRendering // load balances once when selector just opened
-        )
+      switchMap(([type, query]) =>
+        this.tokensFacade.getTokensList(type, query, this.type, this.formService.inputValue)
       ),
+      tap(tokens => {
+        if (this.isFirstRendering) {
+          this.tokensFacade.fetchDifferentChainsBalances(tokens, true);
+        }
+      }),
       tap(() => (this.isFirstRendering = false))
     );
     this.pageLoading$ = this.assetListType$.pipe(
