@@ -156,7 +156,7 @@ export class AssetsSelectorPageComponent implements OnInit, OnDestroy {
       ),
       tap(tokens => {
         if (this.isFirstRendering) {
-          this.tokensFacade.fetchDifferentChainsBalances(tokens, true);
+          this.tokensFacade.fetchDifferentChainsBalances(tokens, false);
         }
       }),
       tap(() => (this.isFirstRendering = false))
