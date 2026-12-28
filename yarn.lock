@@ -2289,18 +2289,18 @@
     bn.js "^5.1.2"
     buffer-layout "^1.2.0"
 
-"@cryptorubic/core@1.13.0-alpha.solana.2":
-  version "1.13.0-alpha.solana.2"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.13.0-alpha.solana.2.tgz#fd22f2da5b66d3b0fb057fcd89d08ba97f6cb6b6"
-  integrity sha512-PKQolfSqJFQmQturntTeeLHvFAogBZ/pxErPORu8BhNCWhI4f+bvXv+z0f1osHmkuOmRcp6vHcmjYxDNfCI00g==
+"@cryptorubic/core@1.13.0-alpha.solana.3":
+  version "1.13.0-alpha.solana.3"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/core/-/core-1.13.0-alpha.solana.3.tgz#fad4844ea1f73e94922387b0c91a6bb7e3c9544c"
+  integrity sha512-O3zpxUYZ8q2kCpxOspmBQ6RkzZ4haKsqCca8NbNBQObHc60YhL4j/ptYd8TW5XLMG63IAA3UTlTPeDuTSvzUWQ==
   dependencies:
     bignumber.js "9.1.2"
     tslib "*"
 
-"@cryptorubic/web3@1.13.0-alpha.solana.2":
-  version "1.13.0-alpha.solana.2"
-  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.13.0-alpha.solana.2.tgz#81d918e4f858524a0e22563d2e9ca09426fbf695"
-  integrity sha512-WdhY2OqSxSrB2kCqsL6fA19cU0KjykNYvIbQuXi+cA9defeDP2wPNWSMsd0EwkqEqF3tzxIyi/keNXC4vKHKOw==
+"@cryptorubic/web3@1.13.0-alpha.solana.3":
+  version "1.13.0-alpha.solana.3"
+  resolved "https://registry.yarnpkg.com/@cryptorubic/web3/-/web3-1.13.0-alpha.solana.3.tgz#9827af858ae645e31076cef66d00e05f4782a95e"
+  integrity sha512-CPOxOLHKoOaEm3Lap2ycO/elKcDntJ1h4rA2C6sopFt0f2/I53G5LCgGK2WQR0hgQDK6w3UAzlzGX1GuybeX8g==
   dependencies:
     "@ethersproject/bignumber" "^5.8.0"
     "@mysten/sui" "^1.24.0"
