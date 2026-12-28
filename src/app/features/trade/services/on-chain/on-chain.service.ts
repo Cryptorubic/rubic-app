@@ -33,6 +33,7 @@ import {
   OnChainTradeType,
   PriceToken,
   QuoteOptionsInterface,
+  SOLANA_TRANSACTION_VERSION,
   TO_BACKEND_BLOCKCHAINS,
   Token
 } from '@cryptorubic/core';
@@ -47,6 +48,7 @@ import { RubicAny } from '@app/shared/models/utility-types/rubic-any';
 import { BalanceToken } from '@app/shared/models/tokens/balance-token';
 import { FormsTogglerService } from '@features/trade/services/forms-toggler/forms-toggler.service';
 import { SwapMethodOptions } from '../swaps-controller/models/swap-options';
+import { getSolanaTransactionVersion } from '@core/services/wallets/wallets-adapters/solana/utils/get-solana-transaction-version';
 
 @Injectable()
 export class OnChainService {
@@ -422,11 +424,19 @@ export class OnChainService {
     );
     const preferredProvider = this.queryParamsService.preferredOnChainProvider;
 
+    const solanaTransactionVersion =
+      fromSdkToken.blockchain === BLOCKCHAIN_NAME.SOLANA
+        ? getSolanaTransactionVersion(this.walletConnectorService.provider)
+        : SOLANA_TRANSACTION_VERSION.V0;
+
     const options: QuoteOptionsInterface = {
       slippage: slippageTolerance,
       nativeBlacklist: [...disabledTradeTypes],
       integratorAddress: providerAddress,
-      preferredProvider
+      preferredProvider,
+      ...(solanaTransactionVersion === SOLANA_TRANSACTION_VERSION.V1 && {
+        solanaTransactionVersion
+      })
     };
 
     return options;

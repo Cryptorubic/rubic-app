@@ -10,10 +10,15 @@ import bs58 from 'bs58';
 import { SolanaStandardFeatures } from '@core/services/wallets/wallets-adapters/standard-adapter/models/solana-features';
 import { StandardAdapter } from '@core/services/wallets/wallets-adapters/standard-adapter/standard-adapter';
 import { FeaturesWallet } from '@core/services/wallets/wallets-adapters/standard-adapter/models/features-wallet';
+import { SolanaV1Wallet } from '@core/services/wallets/wallets-adapters/solana/models/solana-v1-wallet';
+import {
+  signRawSolanaTransaction,
+  supportsSolanaTransactionV1
+} from '@core/services/wallets/wallets-adapters/solana/utils/standard-solana-v1-signing';
 
 export class SolanaStandardAdapter
   extends StandardAdapter<SolanaStandardFeatures>
-  implements SolanaWeb3
+  implements SolanaWeb3, SolanaV1Wallet
 {
   constructor(wallet: FeaturesWallet<SolanaStandardFeatures>) {
     super(wallet);
@@ -46,6 +51,14 @@ export class SolanaStandardAdapter
     }
 
     return Transaction.from(signed.signedTransaction) as T;
+  }
+
+  public get supportsTransactionV1(): boolean {
+    return supportsSolanaTransactionV1(this.wallet);
+  }
+
+  public signRawTransaction(transaction: Uint8Array): Promise<Uint8Array> {
+    return signRawSolanaTransaction(this.wallet, this.wallet.accounts[0]?.address, transaction);
   }
 
   async signAllTransactions(_txs: Transaction[]): Promise<Transaction[]> {
