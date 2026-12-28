@@ -168,7 +168,7 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
     averageTime: 5,
     color: '#a919d1',
     image: `${privateTradeImageBasePath}houdini.svg`,
-    name: 'Houdini Swap'
+    name: 'Houdini'
   },
   hyphen: {
     averageTime: 5,
