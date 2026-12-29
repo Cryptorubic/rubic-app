@@ -68,8 +68,11 @@ export function withStandardSolanaV1Signing<T extends object>(
   standardWalletName: string,
   getAddress: () => string
 ): T & SolanaV1Wallet {
-  return new Proxy(injectedWallet, {
-    get(target, prop): unknown {
+  // A proxy cannot return a bound replacement for a frozen own method.
+  // Inherit the wallet API and keep the original wallet as the receiver.
+  const target: T = Object.create(injectedWallet);
+  return new Proxy(target, {
+    get(_target, prop): unknown {
       if (prop === 'supportsTransactionV1') {
         return supportsSolanaTransactionV1(findStandardSolanaWallet(standardWalletName));
       }
@@ -82,8 +85,8 @@ export function withStandardSolanaV1Signing<T extends object>(
           );
       }
 
-      const value = Reflect.get(target, prop, target);
-      return typeof value === 'function' ? value.bind(target) : value;
+      const value = Reflect.get(injectedWallet, prop, injectedWallet);
+      return typeof value === 'function' ? value.bind(injectedWallet) : value;
     }
   }) as T & SolanaV1Wallet;
 }
