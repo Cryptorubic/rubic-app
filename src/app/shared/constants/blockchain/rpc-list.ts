@@ -356,3 +356,49 @@ export const rpcList: Record<EvmBlockchainName, string[]> &
     'https://x-api.rubic.exchange/drpc/robinhood?apikey=sndfje3u4b3fnNSDNFUSDNVSunw345842hrnfd3b4nt4'
   ]
 };
+
+function getSolanaRpcOverride(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const storageKey = 'rub-3416.solanaRpc';
+  const configure = new URLSearchParams(window.location.search).get('solRpc') === 'check';
+  try {
+    const current = window.sessionStorage.getItem(storageKey);
+    if (!configure) {
+      return current;
+    }
+
+    const input = window.prompt(
+      'Solana RPC for this tab. Enter an HTTPS URL, clear to reset, or cancel to keep current settings.'
+    );
+    if (input === null) {
+      return current;
+    }
+
+    const value = input.trim();
+    if (!value) {
+      window.sessionStorage.removeItem(storageKey);
+      return null;
+    }
+
+    if (!URL.canParse(value) || new URL(value).protocol !== 'https:') {
+      window.alert('Invalid HTTPS URL. Solana RPC settings were left unchanged.');
+      return current;
+    }
+
+    window.sessionStorage.setItem(storageKey, value);
+    return value;
+  } catch {
+    if (configure) {
+      window.alert('Session storage unavailable. Using default Solana RPCs.');
+    }
+    return null;
+  }
+}
+
+const solanaRpcOverride = getSolanaRpcOverride();
+if (solanaRpcOverride) {
+  rpcList[BLOCKCHAIN_NAME.SOLANA] = [solanaRpcOverride];
+}
