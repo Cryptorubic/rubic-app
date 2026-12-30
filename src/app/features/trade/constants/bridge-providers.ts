@@ -65,7 +65,7 @@ export const BRIDGE_PROVIDERS: Record<BridgeType, ProviderInfo> = {
   bitxchange: {
     averageTime: 5,
     color: 'white',
-    image: `${imageBasePath}bitxchange.png`,
+    image: `${imageBasePath}bitxchange-new.png`,
     name: 'BitXchange'
   },
   bridgers: {
