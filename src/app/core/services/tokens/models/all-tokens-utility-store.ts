@@ -7,6 +7,7 @@ import { TokenRef } from '@core/services/tokens/models/new-token-types';
 import { tap } from 'rxjs/operators';
 import { BlockchainName } from '@cryptorubic/core';
 import { TokensSorter } from '@core/services/tokens/utils/token-sorter';
+import { SearchQueryHooks } from './tokens-query-models';
 
 export class AllTokensUtilityStore extends BasicUtilityStore {
   protected override readonly useLocalSearch = false;
@@ -44,7 +45,11 @@ export class AllTokensUtilityStore extends BasicUtilityStore {
     }
   }
 
-  public fetchQueryTokens(query: string, blockchain: BlockchainName | null): void {
+  public fetchQueryTokens(
+    query: string,
+    blockchain: BlockchainName | null,
+    hooks: SearchQueryHooks
+  ): void {
     this._pageLoading$.next(true);
     this.apiService
       .fetchQueryTokens({ query, blockchain })
@@ -56,16 +61,18 @@ export class AllTokensUtilityStore extends BasicUtilityStore {
           }));
           this._searchRefs$.next(refs);
           this.addMissedUtilityTokens(tokens);
+
+          hooks.onQueryTokensFetched?.(tokens);
           this._pageLoading$.next(false);
         })
       )
       .subscribe();
   }
 
-  public override setQuery(query: string): void {
-    super.setQuery(query);
+  public setQueryAndFetch(query: string, hooks: SearchQueryHooks): void {
+    this.setQuery(query);
     if (query.length >= 2) {
-      this.fetchQueryTokens(query, null);
+      this.fetchQueryTokens(query, null, hooks);
     } else {
       this._searchRefs$.next([]);
     }

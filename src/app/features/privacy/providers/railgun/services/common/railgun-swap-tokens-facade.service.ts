@@ -31,13 +31,7 @@ export class RailgunTokensFacadeService extends TokensFacadeService {
 
           if (direction === 'to') {
             return this.tokensBuilderService
-              .getTokensList(
-                isBlockchain ? type : blockchainName,
-                _query,
-                direction,
-                inputValue,
-                false
-              )
+              .getTokensList(isBlockchain ? type : blockchainName, _query, direction, inputValue)
               .pipe(
                 map(tokens => {
                   return tokens
@@ -61,13 +55,7 @@ export class RailgunTokensFacadeService extends TokensFacadeService {
           }
 
           return this.tokensBuilderService
-            .getTokensList(
-              isBlockchain ? type : blockchainName,
-              _query,
-              direction,
-              inputValue,
-              false
-            )
+            .getTokensList(isBlockchain ? type : blockchainName, _query, direction, inputValue)
             .pipe(
               map(tokens => {
                 return tokens

@@ -21,7 +21,7 @@ export class EphemeralWalletTokensFacadeService extends TokensFacadeService {
   ): Observable<AvailableTokenAmount[]> {
     return forkJoin([
       this.tokensBuilderService
-        .getTokensList(type, _query, direction, getEmptySwapFormInput(), false)
+        .getTokensList(type, _query, direction, getEmptySwapFormInput())
         .pipe(first()),
       this.ephemeralWalletTokensService.tokens$.pipe(first())
     ]).pipe(

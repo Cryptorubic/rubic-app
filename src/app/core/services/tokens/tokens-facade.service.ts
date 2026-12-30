@@ -109,7 +109,9 @@ export class TokensFacadeService {
     this.tokensBootstrapService.buildTokenLists();
     this.tokensBootstrapService.buildTransferTokenList();
     this.tokensBalanceService.initSubscribes();
-    this.tokensQueryService.subscribeOnQuery();
+    this.tokensQueryService.subscribeOnQuery({
+      onQueryTokensFetched: tokens => this.fetchDifferentChainsBalances(tokens, true)
+    });
   }
 
   public async findToken(token: MinimalToken, searchBackend = false): Promise<BalanceToken | null> {
@@ -144,16 +146,10 @@ export class TokensFacadeService {
     type: AssetListType,
     _query: string,
     direction: 'from' | 'to',
-    inputValue: SwapFormInput,
-    fetchBalances: boolean = true
+    inputValue: SwapFormInput
+    // fetchBalances: boolean = true
   ): Observable<AvailableTokenAmount[]> {
-    return this.tokensBuilderService.getTokensList(
-      type,
-      _query,
-      direction,
-      inputValue,
-      fetchBalances
-    );
+    return this.tokensBuilderService.getTokensList(type, _query, direction, inputValue);
   }
 
   public async updateTokenBalanceAfterCcrSwap(
@@ -210,6 +206,13 @@ export class TokensFacadeService {
       fromTokenPrevBalanceWei,
       toTokenPrevBalanceWei
     );
+  }
+
+  public async fetchDifferentChainsBalances(
+    tokens: Token[],
+    setBalanceLoading = true
+  ): Promise<BalanceToken[]> {
+    return this.tokensBalanceService.fetchDifferentChainsBalances(tokens, setBalanceLoading);
   }
 
   public async getLatestPrice(token: {
