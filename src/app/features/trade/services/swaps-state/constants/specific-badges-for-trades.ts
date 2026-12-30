@@ -129,5 +129,29 @@ export const SPECIFIC_BADGES_FOR_PROVIDERS: Partial<
       getLabel: () => 'NEW',
       showLabel: () => true
     }
+  ],
+  [CROSS_CHAIN_TRADE_TYPE.BITXCHANGE]: [
+    {
+      fromSdk: false,
+      getBgColor: () => '#00E28E',
+      getLabel: () => 'NEW',
+      showLabel: () => true
+    }
+  ],
+  [CROSS_CHAIN_TRADE_TYPE.BINANCE_VIA_BITXCHANGE]: [
+    {
+      fromSdk: false,
+      getBgColor: () => '#00E28E',
+      getLabel: () => 'NEW',
+      showLabel: () => true
+    }
+  ],
+  [CROSS_CHAIN_TRADE_TYPE.WHITEBIT_VIA_BITXCHANGE]: [
+    {
+      fromSdk: false,
+      getBgColor: () => '#00E28E',
+      getLabel: () => 'NEW',
+      showLabel: () => true
+    }
   ]
 };
